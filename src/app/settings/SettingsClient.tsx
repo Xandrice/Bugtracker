@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Check, Database, KeyRound, LayoutTemplate, Loader2, Palette, Settings2 } from "lucide-react";
+import { Check, Code2, Database, KeyRound, LayoutTemplate, Loader2, Palette, Settings2 } from "lucide-react";
 import { useTheme } from "next-themes";
 import {
     createStaffRoleAction,
@@ -16,13 +16,14 @@ import {
     updateStaffRoleBaseRoleAction,
 } from "@/app/actions";
 import { getModLogSettings, saveModLogSettings } from "@/app/staff-actions";
+import { ApiTokensPanel } from "./ApiTokensPanel";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card, CardBody, CardHeader, CardTitle } from "@/components/ui/Card";
 import { cn } from "@/components/ui/cn";
 import { FieldRow, Input } from "@/components/ui/Input";
 import { PageContainer, PageHeader } from "@/components/ui/PageHeader";
-import { PROJECT_ROLES } from "@/lib/permissions";
+import { PROJECT_ROLES } from "@/lib/project-roles";
 import {
     STAFF_PERMISSION_DEFINITIONS,
     getStaffPermissionValue,
@@ -147,6 +148,7 @@ export function SettingsClient({
     const tabs = [
         { id: "general", label: "Integrations", icon: Settings2 },
         ...(canManagePermissions ? [{ id: "permissions", label: "Permissions", icon: KeyRound }] : []),
+        { id: "api", label: "API tokens", icon: Code2 },
         { id: "appearance", label: "Appearance", icon: Palette },
         { id: "export", label: "Data export", icon: Database },
     ];
@@ -489,6 +491,8 @@ export function SettingsClient({
                             </CardBody>
                         </Card>
                     )}
+
+                    {activeTab === "api" && <ApiTokensPanel />}
 
                     {activeTab === "export" && (
                         <div className="space-y-5">

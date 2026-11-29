@@ -16,7 +16,8 @@
     "test:roadmap:browser": "node tests/roadmap/browser.cjs",
     "test:dashboard": "node --test tests/dashboard/*.test.cjs",
     "test:logs:preview": "node tests/dashboard/preview.cjs",
-    "test:logs": "node --test tests/dashboard/core.test.cjs"
+    "test:logs": "node --test tests/dashboard/core.test.cjs",
+    "test:api": "node --test tests/api/*.test.cjs"
   },
   "dependencies": {
     "@auth/prisma-adapter": "^2.11.1",

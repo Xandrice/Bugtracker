@@ -95,7 +95,7 @@ export function StaffAuditList({
                   ))}
               </div>
               <p className="text-sm text-foreground">
-                <span className="font-medium">{event.actorName}</span>{" "}
+                <span className="font-medium">{event.actorName}</span>{event.via && <span className="text-xs text-muted-foreground"> via {event.via}</span>}{" "}
                 <span className="text-muted-foreground">{formatStaffAuditAction(event)}</span>
               </p>
               {change && (

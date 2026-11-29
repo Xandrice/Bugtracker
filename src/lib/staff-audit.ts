@@ -26,6 +26,8 @@ export type StaffAuditEventView = {
   field: string;
   oldValue: string | null;
   newValue: string | null;
+  /** "API (token name)" when the write came through the REST API. */
+  via: string | null;
   createdAt: Date;
 };
 
@@ -58,6 +60,7 @@ function mapAuditEvent(event: {
   field: string;
   oldValue: string | null;
   newValue: string | null;
+  via?: string | null;
   createdAt: Date;
 }): StaffAuditEventView {
   return {
@@ -72,6 +75,7 @@ function mapAuditEvent(event: {
     field: event.field,
     oldValue: event.oldValue,
     newValue: event.newValue,
+    via: event.via ?? null,
     createdAt: event.createdAt,
   };
 }

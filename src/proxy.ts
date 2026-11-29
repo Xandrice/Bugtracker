@@ -4,7 +4,8 @@ import { proxyAuth } from "../auth";
 export default proxyAuth((request) => {
   const path = request.nextUrl.pathname;
   const publicView = path === "/" || path === "/issues" || path === "/issues/backlog" || /^\/issues\/(?!new$|me$|templates(?:\/|$))[^/]+$/.test(path);
-  const publicApi = path === "/api/auth" || path.startsWith("/api/auth/") || ["/api/issues", "/api/reports", "/api/discord/webhooks", "/api/staff-tools/snapshot"].includes(path);
+  // /api/v1 authenticates every request with a personal access token (src/lib/api/authenticate.ts).
+  const publicApi = path === "/api/auth" || path.startsWith("/api/auth/") || path === "/api/v1" || path.startsWith("/api/v1/") || ["/api/issues", "/api/reports", "/api/discord/webhooks", "/api/staff-tools/snapshot"].includes(path);
   if (publicView || publicApi || request.auth || (process.env.NODE_ENV !== "production" && process.env.DEV_AUTO_AUTH !== "false")) return NextResponse.next();
   if (path.startsWith("/api/")) return NextResponse.json({ error: "Sign in required" }, { status: 401 });
   const signIn = new URL("/api/auth/signin", request.url);

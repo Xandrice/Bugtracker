@@ -6,16 +6,11 @@ import {
   normalizeStaffPanelPermissions,
   type StaffPanelPermissions,
 } from "@/lib/staff-permissions";
+import { getApiContext } from "@/lib/api/context";
 
-export const PROJECT_ROLES = [
-  "Owner",
-  "Admin",
-  "Developer",
-  "Moderator",
-  "Member",
-] as const;
+import { PROJECT_ROLES, type ProjectRole } from "@/lib/project-roles";
 
-export type ProjectRole = (typeof PROJECT_ROLES)[number];
+export { PROJECT_ROLES, type ProjectRole };
 
 const ADMIN_LIKE_ROLES = new Set<ProjectRole>(["Admin", "Moderator", "Owner"]);
 const ASSIGN_ROLES = new Set<ProjectRole>([
@@ -75,6 +70,12 @@ export async function getPermissionContext(
 ): Promise<PermissionContext | null> {
   if (!userId) return null;
 
+  const apiContext = getApiContext();
+  if (apiContext && apiContext.userId === userId) {
+    // Same lookup as the UI, then narrowed by the token's scopes. Dev auto-admin never applies.
+    return applyApiScopes(await loadPermissionContext(userId), apiContext.scopes);
+  }
+
   if (process.env.NODE_ENV !== "production" && process.env.DEV_AUTO_AUTH !== "false") {
     return {
       userId,
@@ -90,6 +91,27 @@ export async function getPermissionContext(
     };
   }
 
+  return loadPermissionContext(userId);
+}
+
+/** A token can never do more than its member, and scopes switch off staff powers it was not given. */
+export function applyApiScopes(context: PermissionContext, scopes: Set<string>): PermissionContext {
+  const p = context.staffPermissions;
+  const staffRead = scopes.has("staff:read");
+  return {
+    ...context,
+    staffPermissions: {
+      players: { view: p.players.view && staffRead, manage: p.players.manage && scopes.has("players:write") },
+      vehicles: { view: p.vehicles.view && staffRead, manage: p.vehicles.manage && scopes.has("vehicles:write") },
+      economy: { view: p.economy.view && staffRead },
+      schema: { refresh: p.schema.refresh && scopes.has("staff:write") },
+      logs: { view: p.logs.view && scopes.has("logs:read"), advanced: p.logs.advanced && scopes.has("logs:advanced") },
+    },
+  };
+}
+
+/** The member's permissions without token scopes or the dev auto-admin shortcut. */
+export async function loadPermissionContext(userId: string): Promise<PermissionContext> {
   const discordAccount = await db.account.findFirst({
     where: {
       userId,

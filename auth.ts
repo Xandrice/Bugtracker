@@ -5,6 +5,7 @@ import Credentials from "next-auth/providers/credentials"
 import { PrismaAdapter } from "@auth/prisma-adapter"
 import { db } from "./src/lib/db"
 import { buildDiscordAvatarUrl, resolveDiscordAvatarUrl } from "./src/lib/discord"
+import { getApiContext } from "./src/lib/api/context"
 
 const isDev = process.env.NODE_ENV !== "production"
 const devAuthUsername = process.env.DEV_AUTH_USERNAME || "dev"
@@ -171,6 +172,16 @@ async function touchLastSeen(userId: string) {
 }
 
 export const auth = async (): Promise<Session | null> => {
+    // REST API requests act as the token's member. The token, member and role were
+    // verified for this request before any handler ran (src/lib/api/authenticate.ts).
+    const apiContext = getApiContext()
+    if (apiContext) {
+        return {
+            user: { id: apiContext.userId, name: apiContext.userName, email: apiContext.userEmail, image: apiContext.userImage },
+            expires: new Date(Date.now() + 60_000).toISOString(),
+        } as Session
+    }
+
     const session = await nextAuthAuth()
     if (session?.user?.id) {
         void touchLastSeen(session.user.id);
