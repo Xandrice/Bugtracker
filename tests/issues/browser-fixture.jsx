@@ -52,7 +52,7 @@ function App() {
       <input name="title" aria-label="Second title" defaultValue="keep me" /><IssueFieldError field="title" /><button>Submit second</button>
     </IssueActionForm>
   </>;
-  if (location.pathname === '/assignments') return <main className="max-w-sm p-6"><AssigneeSelect key={(window.detailAssigneeIds || ['staff', 'helper']).join(',')} issueId="assignment-task" defaultValues={window.detailAssigneeIds || ['staff', 'helper']} users={[{ id: 'staff', name: 'Staff' }, { id: 'helper', name: 'Helper' }]} /></main>;
+  if (location.pathname === '/assignments') return <main className="max-w-sm p-6"><AssigneeSelect key={(window.detailAssigneeIds || ['staff', 'helper']).join(',')} issueId="assignment-task" currentUserId="staff" defaultValues={window.detailAssigneeIds || ['staff', 'helper']} users={[{ id: 'staff', name: 'Staff' }, { id: 'helper', name: 'Helper' }]} /></main>;
   return <main className="p-6" data-issue-filters={issueListSearchParams(page.state, 'all').toString()}><PagedIssueGrid key={issueListSearchParams(page.state, 'all').toString()} page={page} users={[{ id: 'staff', name: 'Staff' }, { id: 'helper', name: 'Helper' }]} canEdit canAssign signedIn savedViews={[]} /></main>;
 }
 createRoot(document.getElementById('root')).render(<App />);

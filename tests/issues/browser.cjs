@@ -56,6 +56,10 @@ async function main() {
     await page.getByRole('button', { name: 'Update assignees', exact: true }).click();
     await page.waitForFunction(() => window.detailAssigneeIds?.length === 0);
     await page.locator('summary[aria-label="Assignees"]').filter({ hasText: 'Unassigned' }).waitFor();
+    await page.getByRole('button', { name: 'Claim', exact: true }).click();
+    await page.waitForFunction(() => window.detailAssigneeIds?.join(',') === 'staff');
+    await page.locator('summary[aria-label="Assignees"]').filter({ hasText: 'Staff' }).waitFor();
+    assert.equal(await page.getByRole('button', { name: 'Claim', exact: true }).count(), 0, 'Claim is hidden once you are assigned');
     await page.goto(`${base}/forms`);
     await page.getByLabel('Title', { exact: true }).fill('My unfinished report');
     await page.getByRole('button', { name: 'Issue template', exact: true }).click();

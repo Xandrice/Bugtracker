@@ -367,6 +367,7 @@ export default async function IssueDetailsPage({
                                 key={issue.assignees.map(row => row.userId).join(",")}
                                 issueId={issue.id}
                                 defaultValues={issue.assignees.map(row => row.userId)}
+                                currentUserId={session?.user?.id ?? null}
                                 users={[...assignableUsers, ...assigneeUsers(issue.assignees).filter(user => !assignableUsers.some(option => option.id === user.id))]}
                             />
                         </Section>
