@@ -29,6 +29,13 @@ or split credentials:
 - `FIVEM_DB_PASSWORD`
 - `FIVEM_DB_NAME`
 
+### Members and the Owner role
+
+- Membership is checked on every request, so removing someone on `/members` signs them out straight away, in every browser.
+- Only an Owner can give or take away the Owner role, and the last Owner has to appoint another before leaving. A new project starts with an Admin and no Owner; until one exists, an Admin can appoint the first.
+
+Run the sign-in, membership and Owner checks with `npm run test:access`.
+
 ### Roadmap
 
 Signed-in users can view `/roadmap` from the Work sidebar (or the Roadmap link in the mobile header). Switch between a monthly calendar, milestone list, and rolling four-week Gantt; search or filter by status and category. The Gantt includes dated roadmap events and main-board issues with both a start date and due date (including subtasks), and opens on today plus the next 27 days. Move by a week with the arrows or return with Today. Drag bars to move them, drag either edge to resize, or focus a bar/edge and use Left/Right to change dates by one day. Changes save automatically; failed saves restore the original bar and show an error. Concurrent date changes reject stale drags. Set task dates and category tags under Schedule & categories on the issue detail page, or select a Gantt row title. Undated milestones appear under Unscheduled in the calendar. Owners, admins, and developers can create, edit, and delete milestones, set optional target dates, and link up to 100 existing issues. Linked issue completion is calculated from `DONE` issues; the milestone's overall status is set separately. Deleting a milestone keeps its issues.

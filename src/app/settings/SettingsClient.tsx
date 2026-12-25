@@ -86,12 +86,15 @@ function PermissionToggleButton({
 }
 
 export function SettingsClient({
+    canChangeOwners,
     canManagePermissions,
     staffRoles,
 }: {
+    canChangeOwners: boolean;
     canManagePermissions: boolean;
     staffRoles: SettingsStaffRole[];
 }) {
+    const baseRoles = PROJECT_ROLES.filter((role) => canChangeOwners || role !== "Owner");
     const [activeTab, setActiveTab] = useState("general");
     const { theme, setTheme } = useTheme();
     const [mounted, setMounted] = useState(false);
@@ -359,7 +362,7 @@ export function SettingsClient({
                                         defaultValue="Member"
                                         className="h-8 rounded-md border border-input bg-elevated px-2 text-xs text-foreground focus-ring"
                                     >
-                                        {PROJECT_ROLES.map((role) => (
+                                        {baseRoles.map((role) => (
                                             <option key={role} value={role}>
                                                 {role}
                                             </option>
@@ -412,14 +415,14 @@ export function SettingsClient({
                                                                 Rename
                                                             </Button>
                                                         </form>
-                                                        <form action={updateStaffRoleBaseRoleAction} className="flex gap-2">
+                                                        {(canChangeOwners || role.baseRole !== "Owner") && <form action={updateStaffRoleBaseRoleAction} className="flex gap-2">
                                                             <input type="hidden" name="roleId" value={role.id} />
                                                             <select
                                                                 name="baseRole"
                                                                 defaultValue={role.baseRole}
                                                                 className="h-8 rounded-md border border-input bg-elevated px-2 text-xs text-foreground focus-ring"
                                                             >
-                                                                {PROJECT_ROLES.map((projectRole) => (
+                                                                {baseRoles.map((projectRole) => (
                                                                     <option key={projectRole} value={projectRole}>
                                                                         {projectRole}
                                                                     </option>
@@ -428,7 +431,7 @@ export function SettingsClient({
                                                             <Button type="submit" size="sm" variant="outline">
                                                                 Save
                                                             </Button>
-                                                        </form>
+                                                        </form>}
                                                     </div>
                                                 )}
 

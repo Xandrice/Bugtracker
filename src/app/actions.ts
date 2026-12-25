@@ -25,6 +25,7 @@ import {
     legacyStaffPermissionsForRole,
     PROJECT_ROLES,
     requirePermission,
+    type ProjectRole,
 } from "@/lib/permissions";
 import {
     EMPTY_STAFF_PANEL_PERMISSIONS,
@@ -35,6 +36,8 @@ import {
     type StaffPermissionKey,
 } from "@/lib/staff-permissions";
 import { recordActivity } from "@/lib/activity";
+import { memberRole } from "@/lib/api/tokens";
+import { ownerChangeError } from "@/lib/owner-guard";
 import { getIssueWatcherUserIds, uniqueUserIds } from "@/lib/issue-watchers";
 import { discordSignInUrl } from "@/lib/auth-urls";
 import { syncProjectMemberProfileByDiscordId } from "@/lib/member-profiles";
@@ -114,6 +117,16 @@ async function ensureCanManageMembers() {
     return actor;
 }
 
+async function ensureOwnerChangeAllowed(
+    actor: Awaited<ReturnType<typeof ensureCanManageMembers>>,
+    before: ProjectRole | null,
+    after: ProjectRole | null,
+    memberIds: string[] = []
+) {
+    const error = await ownerChangeError(actor.permissions?.role ?? null, before, after, memberIds);
+    if (error) throw new Error(error);
+}
+
 function parseStaffPermissionKey(value: FormDataEntryValue | null): StaffPermissionKey {
     const key = String(value || "").trim() as StaffPermissionKey;
     if (
@@ -131,9 +144,9 @@ function parseStaffPermissionKey(value: FormDataEntryValue | null): StaffPermiss
     return key;
 }
 
-function parseProjectRole(value: FormDataEntryValue | null): string {
+function parseProjectRole(value: FormDataEntryValue | null): ProjectRole {
     const role = String(value || "Member").trim();
-    return PROJECT_ROLES.includes(role as (typeof PROJECT_ROLES)[number]) ? role : "Member";
+    return PROJECT_ROLES.includes(role as ProjectRole) ? (role as ProjectRole) : "Member";
 }
 
 function parseDiscordPostInput(value: string | null): { postId: string | null; postLink: string | null } {
@@ -850,22 +863,23 @@ export async function deleteTeamReply(formData: FormData) {
 }
 
 export async function addProjectMember(formData: FormData) {
-    await ensureCanManageMembers();
+    const actor = await ensureCanManageMembers();
 
     const discordId = formData.get("discordId") as string;
-    const role = formData.get("role") as string || "Member";
+    const role = parseProjectRole(formData.get("role"));
 
     if (!discordId) throw new Error("Missing discordId");
 
     const staffRole = await db.staffRole.findUnique({
-        where: { name: parseProjectRole(role) },
-        select: { id: true },
+        where: { name: role },
+        select: { id: true, baseRole: true },
     });
+    await ensureOwnerChangeAllowed(actor, null, memberRole({ role, staffRole }));
 
     await db.projectMember.create({
         data: {
             discordId,
-            role: parseProjectRole(role),
+            role,
             staffRoleId: staffRole?.id ?? null,
         }
     });
@@ -879,14 +893,27 @@ export async function addProjectMember(formData: FormData) {
     revalidatePermissionPaths();
 }
 
+async function findMemberRoles(memberId: string) {
+    const member = await db.projectMember.findUnique({
+        where: { id: memberId },
+        select: { role: true, staffRole: { select: { baseRole: true } } },
+    });
+    if (!member) throw new Error("Member not found.");
+    return member;
+}
+
 export async function updateProjectMemberRole(memberId: string, role: string) {
-    await ensureCanManageMembers();
+    const actor = await ensureCanManageMembers();
 
     const nextRole = parseProjectRole(role);
     const staffRole = await db.staffRole.findUnique({
         where: { name: nextRole },
-        select: { id: true },
+        select: { id: true, baseRole: true },
     });
+    const member = await findMemberRoles(memberId);
+    // Without a matching staff role the member keeps their current one.
+    const after = memberRole({ role: nextRole, staffRole: staffRole ?? member.staffRole });
+    await ensureOwnerChangeAllowed(actor, memberRole(member), after, [memberId]);
 
     await db.projectMember.update({
         where: { id: memberId },
@@ -900,7 +927,8 @@ export async function updateProjectMemberRole(memberId: string, role: string) {
 }
 
 export async function removeProjectMember(memberId: string) {
-    await ensureCanManageMembers();
+    const actor = await ensureCanManageMembers();
+    await ensureOwnerChangeAllowed(actor, memberRole(await findMemberRoles(memberId)), null, [memberId]);
 
     await db.projectMember.delete({
         where: { id: memberId }
@@ -910,12 +938,13 @@ export async function removeProjectMember(memberId: string) {
 }
 
 export async function createStaffRoleAction(formData: FormData) {
-    await ensureCanManageMembers();
+    const actor = await ensureCanManageMembers();
 
     const name = String(formData.get("name") || "").trim();
     const baseRole = parseProjectRole(formData.get("baseRole"));
     if (!name) throw new Error("Missing role name.");
     if (name.length > 60) throw new Error("Role name must be 60 characters or fewer.");
+    await ensureOwnerChangeAllowed(actor, null, baseRole);
 
     await db.staffRole.create({
         data: {
@@ -954,11 +983,19 @@ export async function renameStaffRoleAction(formData: FormData) {
 }
 
 export async function updateStaffRoleBaseRoleAction(formData: FormData) {
-    await ensureCanManageMembers();
+    const actor = await ensureCanManageMembers();
 
     const roleId = String(formData.get("roleId") || "").trim();
     const baseRole = parseProjectRole(formData.get("baseRole"));
     if (!roleId) throw new Error("Missing role id.");
+
+    const role = await db.staffRole.findUnique({
+        where: { id: roleId },
+        select: { baseRole: true, members: { select: { id: true } } },
+    });
+    if (!role) throw new Error("Role not found.");
+    // Changing the base role changes the project role of everyone who has this staff role.
+    await ensureOwnerChangeAllowed(actor, parseProjectRole(role.baseRole), baseRole, role.members.map((member) => member.id));
 
     await db.staffRole.update({
         where: { id: roleId },
@@ -1019,7 +1056,7 @@ export async function toggleStaffRolePermissionAction(formData: FormData) {
 }
 
 export async function assignMemberStaffRoleAction(formData: FormData) {
-    await ensureCanManageMembers();
+    const actor = await ensureCanManageMembers();
 
     const memberId = String(formData.get("memberId") || "").trim();
     const staffRoleId = String(formData.get("staffRoleId") || "").trim();
@@ -1031,12 +1068,14 @@ export async function assignMemberStaffRoleAction(formData: FormData) {
         select: { id: true, baseRole: true },
     });
     if (!staffRole) throw new Error("Staff role not found.");
+    const role = parseProjectRole(staffRole.baseRole);
+    await ensureOwnerChangeAllowed(actor, memberRole(await findMemberRoles(memberId)), role, [memberId]);
 
     await db.projectMember.update({
         where: { id: memberId },
         data: {
             staffRoleId: staffRole.id,
-            role: parseProjectRole(staffRole.baseRole),
+            role,
         },
     });
 

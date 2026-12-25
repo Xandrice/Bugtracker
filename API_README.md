@@ -212,6 +212,8 @@ Each area has separate read and write scopes. A write scope includes the matchin
 
 Not possible through the API at all: creating, editing or revoking tokens; **Delete all project data**; and changing your own member's role, permissions or membership.
 
+Only an Owner's token can give or take away the Owner role (403 `forbidden` otherwise), and the last Owner cannot be demoted or removed (422 `unprocessable`).
+
 ## Errors
 
 | HTTP | `code` | Meaning |
