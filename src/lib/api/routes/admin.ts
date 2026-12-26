@@ -157,7 +157,7 @@ export const adminRoutes: RouteDef[] = [
   }),
   route({
     method: "PATCH", path: "/members/{id}", scopes: ["members:write"], tag: "Members", summary: "Change a member's role or staff role",
-    description: "Send `role` (project role) or `staffRoleId` (staff role; also sets the project role to its base role). A token cannot change its own member.",
+    description: "Send `role` (project role) or `staffRoleId` (staff role; also sets the project role to its base role). A token cannot change its own member. Only an Owner can give or take away the Owner role, and the last Owner cannot lose it.",
     body: s.obj({ version: s.version(), role: s.enum(PROJECT_ROLES), staffRoleId: s.str({ minLength: 1, maxLength: 100 }) }, ["version"]),
     handler: async (input) => {
       requireMembersManager(input);
@@ -203,7 +203,7 @@ export const adminRoutes: RouteDef[] = [
   }),
   route({
     method: "DELETE", path: "/members/{id}", scopes: ["members:write"], destructive: true, tag: "Members", summary: "Remove a member",
-    description: "Their API tokens stop working immediately and are revoked on next use.",
+    description: "Their sessions and API tokens stop working immediately; tokens are revoked on next use. Only an Owner can remove an Owner, and the last Owner cannot be removed.",
     handler: async (input) => {
       requireMembersManager(input);
       input.target = { type: "member", id: input.params.id };

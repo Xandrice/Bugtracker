@@ -1,11 +1,14 @@
-const DISCORD_SIGN_IN_PATH = "/api/auth/signin/discord";
+const SIGN_IN_PATH = "/api/auth/signin";
 
-/** Direct Discord OAuth URL — skips the NextAuth provider selection page. */
+/**
+ * Sign-in page to redirect to. Auth.js only accepts a POST on /signin/discord, so a
+ * redirect there fails; the "Sign in" button posts through signInWithDiscord instead.
+ */
 export function discordSignInUrl(callbackUrl = "/") {
     const params = new URLSearchParams();
     if (callbackUrl && callbackUrl !== "/") {
         params.set("callbackUrl", callbackUrl);
     }
     const query = params.toString();
-    return query ? `${DISCORD_SIGN_IN_PATH}?${query}` : DISCORD_SIGN_IN_PATH;
+    return query ? `${SIGN_IN_PATH}?${query}` : SIGN_IN_PATH;
 }

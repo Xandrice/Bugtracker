@@ -17,20 +17,21 @@
     "test:dashboard": "node --test tests/dashboard/*.test.cjs",
     "test:logs:preview": "node tests/dashboard/preview.cjs",
     "test:logs": "node --test tests/dashboard/core.test.cjs",
-    "test:api": "node --test tests/api/*.test.cjs"
+    "test:api": "node --test tests/api/*.test.cjs",
+    "test:access": "node --test tests/auth.test.cjs tests/access/*.test.cjs"
   },
   "dependencies": {
-    "@auth/prisma-adapter": "^2.11.1",
+    "@auth/prisma-adapter": "^2.11.3",
     "@dnd-kit/core": "^6.3.1",
     "@dnd-kit/sortable": "^10.0.0",
     "@dnd-kit/utilities": "^3.2.2",
-    "@prisma/client": "^6.19.2",
+    "@prisma/client": "^6.19.3",
     "@tailwindcss/typography": "^0.5.20",
     "clsx": "^2.1.1",
     "lucide-react": "^0.575.0",
-    "mysql2": "^3.22.4",
-    "next": "16.1.6",
-    "next-auth": "^5.0.0-beta.30",
+    "mysql2": "^3.27.0",
+    "next": "16.5.3",
+    "next-auth": "^5.0.0-beta.32",
     "next-themes": "^0.4.6",
     "react": "19.2.3",
     "react-dom": "19.2.3",
@@ -47,8 +48,8 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
-    "eslint-config-next": "16.1.6",
-    "prisma": "^6.19.2",
+    "eslint-config-next": "16.5.3",
+    "prisma": "^6.19.3",
     "tailwindcss": "^4",
     "typescript": "^5"
   }

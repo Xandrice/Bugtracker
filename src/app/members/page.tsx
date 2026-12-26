@@ -12,6 +12,7 @@ import { Avatar } from "@/components/ui/Avatar";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { canManageMembers, getPermissionContext } from "@/lib/permissions";
+import { memberRole } from "@/lib/api/tokens";
 import { syncProjectMemberProfiles } from "@/lib/member-profiles";
 import {
     formatMemberActivityLabel,
@@ -69,9 +70,16 @@ export default async function MembersPage() {
         orderBy: { createdAt: "desc" },
     }) as MemberRow[];
 
+    // Mirrors ownerChangeError, so nobody is offered a change the server refuses.
+    const ownerIds = new Set(projectMembers.filter((member) => memberRole(member) === "Owner").map((member) => member.id));
+    const canChangeOwners = permissions?.role === "Owner" || ownerIds.size === 0;
+    const canChangeMember = (memberId: string) =>
+        canManage && (!ownerIds.has(memberId) || (canChangeOwners && ownerIds.size > 1));
+
     const staffRoles = await db.staffRole.findMany({
         orderBy: [{ isSystem: "desc" }, { name: "asc" }],
     }) as StaffRoleRow[];
+    const assignableStaffRoles = staffRoles.filter((role) => canChangeOwners || role.baseRole !== "Owner");
 
     const accounts = await db.account.findMany({
         where: { provider: "discord" },
@@ -235,14 +243,14 @@ export default async function MembersPage() {
                                         </div>
                                     </td>
                                     <td>
-                                        {canManage ? (
+                                        {canChangeMember(member.id) ? (
                                             <form action={assignMemberStaffRoleAction} className="flex gap-2">
                                                 <input type="hidden" name="memberId" value={member.id} />
                                                 <NativeSelect
                                                     name="staffRoleId"
                                                     defaultValue={member.staffRoleId || ""}
                                                 >
-                                                    {staffRoles.map((role) => (
+                                                    {assignableStaffRoles.map((role) => (
                                                         <option key={role.id} value={role.id}>
                                                             {role.name}
                                                         </option>
@@ -264,7 +272,7 @@ export default async function MembersPage() {
                                         </Badge>
                                     </td>
                                     <td className="text-right">
-                                        {canManage ? (
+                                        {canChangeMember(member.id) ? (
                                             <ManageMemberActions
                                                 memberId={member.id}
                                                 currentRole={member.role}

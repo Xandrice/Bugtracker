@@ -67,9 +67,11 @@ test('tracker deletion claims the note, suppresses delivery races, and restores 
 
 test('sign-in proxy keeps shared issue links public and staff pages gated', async t => {
   const old=process.env.NODE_ENV; process.env.NODE_ENV='production'; t.after(()=>{process.env.NODE_ENV=old;});
-  const gate=loader({'auth':{},'../auth':{proxyAuth:callback=>callback}})('src/proxy.ts').default;
+  const db={account:{findFirst:async({where})=>({providerAccountId:where.userId})},projectMember:{findUnique:async({where})=>where.discordId==='staff'?{id:'member'}:null}};
+  const gate=loader({'auth':{},'../auth':{proxyAuth:callback=>callback},'src/lib/db':{db}})('src/proxy.ts').default;
   const run=(path,auth=null)=>gate({nextUrl:new URL(`https://tracker.example${path}`),url:`https://tracker.example${path}`,auth});
-  for(const path of ['/','/issues','/issues/backlog','/issues/BUG-42','/api/auth/signin','/api/discord/webhooks','/api/issues','/api/reports','/api/staff-tools/snapshot']) assert.equal(run(path).status,200,path);
-  for(const path of ['/logs','/logs/catalog','/members','/settings','/issues/new','/issues/me','/issues/templates']) assert.equal(run(path).status,307,path);
-  assert.equal(run('/api/logs/export').status,401); assert.equal(run('/logs',{user:{id:'staff'}}).status,200);
+  for(const path of ['/','/issues','/issues/backlog','/issues/BUG-42','/api/auth/signin','/api/discord/webhooks','/api/issues','/api/reports','/api/staff-tools/snapshot']) assert.equal((await run(path)).status,200,path);
+  for(const path of ['/logs','/logs/catalog','/members','/settings','/issues/new','/issues/me','/issues/templates']) assert.equal((await run(path)).status,307,path);
+  assert.equal((await run('/api/logs/export')).status,401); assert.equal((await run('/logs',{user:{id:'staff'}})).status,200);
+  assert.equal((await run('/logs',{user:{id:'removed'}})).status,307);
 });

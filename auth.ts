@@ -6,6 +6,7 @@ import { PrismaAdapter } from "@auth/prisma-adapter"
 import { db } from "./src/lib/db"
 import { buildDiscordAvatarUrl, resolveDiscordAvatarUrl } from "./src/lib/discord"
 import { getApiContext } from "./src/lib/api/context"
+import { isActiveMember } from "./src/lib/membership"
 
 const isDev = process.env.NODE_ENV !== "production"
 const devAuthUsername = process.env.DEV_AUTH_USERNAME || "dev"
@@ -182,7 +183,9 @@ export const auth = async (): Promise<Session | null> => {
         } as Session
     }
 
-    const session = await nextAuthAuth()
+    let session = await nextAuthAuth()
+    // The cookie stays valid after someone is removed from the panel; treat them as signed out.
+    if (session?.user?.id && !(await isActiveMember(session.user.id))) session = null
     if (session?.user?.id) {
         void touchLastSeen(session.user.id);
     }

@@ -105,3 +105,33 @@ test('Discord callback rejects another issuer before exchanging the code', async
   assert.match(errors[0]?.cause?.err?.message, /unexpected "iss"/);
   assert.equal(cookies.has('__Secure-authjs.session-token'), false);
 });
+
+test('signed-out redirects open a working sign-in page that leads back to the original page', async () => {
+  const { default: Discord } = await import('next-auth/providers/discord');
+  const { Auth } = await import(pathToFileURL(createRequire(require.resolve('next-auth')).resolve('@auth/core')).href);
+  const { discordSignInUrl } = loader()('src/lib/auth-urls.ts');
+  const errors = [];
+  const config = {
+    providers: [Discord({ clientId: 'test-client', clientSecret: 'test-secret' })],
+    secret: 'sign-in-page-regression-test-secret', basePath: '/api/auth', trustHost: true,
+    logger: { error: (error) => errors.push(error), warn() {}, debug() {} },
+  };
+  for (const [path, returnsTo] of [['/', 'https://tracker.example'], ['/roadmap', 'https://tracker.example/roadmap'], ['/staff-tools/players/license:abc', 'https://tracker.example/staff-tools/players/license:abc']]) {
+    const page = await Auth(new Request(`https://tracker.example${discordSignInUrl(path)}`), config);
+    const html = await page.text();
+    assert.equal(page.status, 200, path);
+    assert.match(html, /Sign in with Discord/);
+
+    // Press the button with exactly what the page rendered.
+    const field = (name) => html.match(new RegExp(`name="${name}" value="([^"]*)"`))[1];
+    const submitted = await Auth(new Request('https://tracker.example/api/auth/signin/discord', {
+      method: 'POST',
+      headers: { cookie: page.headers.getSetCookie().map((cookie) => cookie.split(';')[0]).join('; ') },
+      body: new URLSearchParams({ csrfToken: field('csrfToken'), callbackUrl: field('callbackUrl') }),
+    }), config);
+    assert.equal(new URL(submitted.headers.get('location')).origin, 'https://discord.com', path);
+    const stored = [...page.headers.getSetCookie(), ...submitted.headers.getSetCookie()].filter((cookie) => cookie.startsWith('__Secure-authjs.callback-url=')).at(-1);
+    assert.equal(decodeURIComponent(stored.split(';')[0].split('=')[1]), returnsTo);
+  }
+  assert.deepEqual(errors, []);
+});
