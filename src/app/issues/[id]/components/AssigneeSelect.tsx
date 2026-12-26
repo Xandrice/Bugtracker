@@ -2,7 +2,6 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { AssigneePicker } from "@/components/issues/AssigneePicker";
 import { updateIssueAssignees } from "@/app/actions";
@@ -49,10 +48,9 @@ export function AssigneeSelect({
             }}
             className="space-y-2"
         >
-            <AssigneePicker users={users} value={value} onChange={setValue} disabled={pending} />
+            <AssigneePicker users={users} value={value} onChange={setValue} disabled={pending} inline />
             <div className="flex flex-wrap gap-2">
-                <Button type="submit" variant="primary" size="xs" disabled={pending}>
-                    {pending && saving === "update" && <Loader2 className="h-3 w-3 animate-spin" />}
+                <Button type="submit" variant="primary" size="xs" disabled={pending} loading={pending && saving === "update"}>
                     Update assignees
                 </Button>
                 {canClaim && currentUserId && (
@@ -60,16 +58,16 @@ export function AssigneeSelect({
                         type="button"
                         size="xs"
                         disabled={pending}
+                        loading={pending && saving === "claim"}
                         title="Assign this issue to yourself"
                         // Claiming keeps whoever is already assigned and ignores unsaved picker edits.
                         onClick={() => save([...defaultValues, currentUserId], "claim")}
                     >
-                        {pending && saving === "claim" && <Loader2 className="h-3 w-3 animate-spin" />}
                         Claim
                     </Button>
                 )}
             </div>
-            {error && <p role="alert" className="text-xs text-danger">{error}</p>}
+            {error && <p role="alert" className="text-xs text-danger-ink">{error}</p>}
         </form>
     );
 }

@@ -1,70 +1,56 @@
-import { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { cn } from "./cn";
 
 interface PageHeaderProps {
     title: ReactNode;
     description?: ReactNode;
-    icon?: ReactNode;
     actions?: ReactNode;
-    eyebrow?: ReactNode;
+    /** Tile beside the title: a project's own icon, or the area's. */
+    icon?: ReactNode;
+    /** Views of this area (TabLinks), on the header's bottom edge. */
+    tabs?: ReactNode;
     className?: string;
 }
 
-export function PageHeader({
-    title,
-    description,
-    icon,
-    actions,
-    eyebrow,
-    className,
-}: PageHeaderProps) {
+/** As a direct child of PageContainer it is a full-width band above the page. */
+export function PageHeader({ title, description, actions, icon, tabs, className }: PageHeaderProps) {
     return (
-        <div
-            className={cn(
-                "flex flex-col gap-3 border-b border-border pb-4 sm:flex-row sm:items-start sm:justify-between",
-                className
-            )}
-        >
-            <div className="flex items-start gap-3 min-w-0">
-                {icon && (
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-border bg-surface text-muted-foreground">
+        <header className={cn("page-header", className)}>
+            <div className={cn("pt-4", tabs ? "space-y-2" : "pb-4")}>
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="flex min-w-0 items-center gap-3">
                         {icon}
-                    </div>
-                )}
-                <div className="min-w-0 space-y-1">
-                    {eyebrow && (
-                        <div className="text-[11px] uppercase tracking-wider text-muted-foreground">
-                            {eyebrow}
+                        <div className="min-w-0">
+                            <h1 className="text-[19px] font-semibold leading-7 tracking-[-0.015em] text-foreground">
+                                {title}
+                            </h1>
+                            {description && (
+                                <p className="max-w-[72ch] text-[13px] leading-5 text-muted-foreground">{description}</p>
+                            )}
                         </div>
-                    )}
-                    <h1 className="text-xl font-semibold leading-tight tracking-tight text-foreground">
-                        {title}
-                    </h1>
-                    {description && (
-                        <p className="text-sm text-muted-foreground">{description}</p>
-                    )}
+                    </div>
+                    {actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}
                 </div>
+                {tabs}
             </div>
-            {actions && (
-                <div className="flex shrink-0 items-center gap-2">{actions}</div>
-            )}
-        </div>
+        </header>
     );
 }
 
 export function PageContainer({
+    maxWidth,
     className,
     children,
 }: {
+    /** Widest the content column may get, e.g. "48rem". Default 1600px. */
+    maxWidth?: string;
     className?: string;
     children: ReactNode;
 }) {
     return (
         <div
-            className={cn(
-                "mx-auto flex w-full max-w-[1600px] flex-col gap-4 px-4 py-5 sm:px-6 sm:py-6",
-                className
-            )}
+            className={cn("page", className)}
+            style={maxWidth ? ({ "--page-max": maxWidth } as CSSProperties) : undefined}
         >
             {children}
         </div>

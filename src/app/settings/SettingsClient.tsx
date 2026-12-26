@@ -1,8 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
-import { Check, Code2, Database, KeyRound, LayoutTemplate, Loader2, Palette, Settings2 } from "lucide-react";
+import { Check, Code2, Database, KeyRound, LayoutTemplate, Palette, Settings2 } from "lucide-react";
 import { useTheme } from "next-themes";
 import {
     createStaffRoleAction,
@@ -18,11 +17,12 @@ import {
 import { getModLogSettings, saveModLogSettings } from "@/app/staff-actions";
 import { ApiTokensPanel } from "./ApiTokensPanel";
 import { Badge } from "@/components/ui/Badge";
-import { Button } from "@/components/ui/Button";
+import { Button, ButtonLink } from "@/components/ui/Button";
 import { Card, CardBody, CardHeader, CardTitle } from "@/components/ui/Card";
 import { cn } from "@/components/ui/cn";
-import { FieldRow, Input } from "@/components/ui/Input";
+import { FieldRow, Input, NativeSelect, Checkbox } from "@/components/ui/Input";
 import { PageContainer, PageHeader } from "@/components/ui/PageHeader";
+import { AreaIcon } from "@/components/projects/ProjectIcon";
 import { PROJECT_ROLES } from "@/lib/project-roles";
 import {
     STAFF_PERMISSION_DEFINITIONS,
@@ -205,15 +205,14 @@ export function SettingsClient({
     };
 
     return (
-        <PageContainer className="max-w-[1200px]">
-            <PageHeader
+        <PageContainer maxWidth="1200px">
+            <PageHeader icon={<AreaIcon icon={Settings2} />}
                 title="Settings"
                 description="Manage Discord integration, staff permissions, appearance, and project data."
-                icon={<Settings2 className="h-4 w-4" />}
             />
 
             <div className="grid grid-cols-1 gap-5 md:grid-cols-[200px_1fr]">
-                <nav className="space-y-0.5">
+                <nav aria-label="Settings sections" className="flex gap-1 overflow-x-auto md:flex-col">
                     {tabs.map((tab) => {
                         const Icon = tab.icon;
                         const isActive = activeTab === tab.id;
@@ -222,14 +221,15 @@ export function SettingsClient({
                                 key={tab.id}
                                 type="button"
                                 onClick={() => setActiveTab(tab.id)}
+                                aria-current={isActive ? "page" : undefined}
                                 className={cn(
-                                    "flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors",
+                                    "flex h-8 shrink-0 items-center gap-2 rounded-md px-2.5 text-[13px] transition-colors focus-ring",
                                     isActive
-                                        ? "bg-primary/12 text-primary"
-                                        : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                                        ? "bg-foreground/7 font-medium text-foreground"
+                                        : "text-muted-foreground hover:bg-foreground/5 hover:text-foreground"
                                 )}
                             >
-                                <Icon className="h-3.5 w-3.5" />
+                                <Icon aria-hidden="true" className={cn("h-4 w-4", isActive ? "text-primary" : "text-subtle-foreground")} />
                                 {tab.label}
                             </button>
                         );
@@ -240,9 +240,9 @@ export function SettingsClient({
                     {activeTab === "general" && (
                         <Card>
                             <CardHeader>
-                                <div className="space-y-1">
+                                <div>
                                     <CardTitle>Discord forums</CardTitle>
-                                    <p className="text-xs text-muted-foreground">
+                                    <p className="aui-card__desc">
                                         Configure forum parent IDs used by webhook filtering.
                                     </p>
                                 </div>
@@ -264,16 +264,15 @@ export function SettingsClient({
                                         placeholder="e.g. 987654321098765432"
                                     />
                                 </FieldRow>
-                                <label className="flex gap-2 text-sm"><input type="checkbox" checked={archiveOnResolve} onChange={event => setArchiveOnResolve(event.target.checked)} />Archive Discord threads when resolved and reopen them when reopened</label>
+                                <label className="flex gap-2 text-[13px]"><Checkbox checked={archiveOnResolve} onChange={event => setArchiveOnResolve(event.target.checked)} />Archive Discord threads when resolved and reopen them when reopened</label>
                                 <Button
                                     type="button"
                                     onClick={saveForumSettings}
-                                    disabled={isSavingForums}
+                                    loading={isSavingForums}
                                     variant="primary"
                                     size="md"
                                 >
-                                    {isSavingForums && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-                                    {isSavingForums ? "Saving..." : "Save Discord forums"}
+                                    {isSavingForums ? "Saving…" : "Save Discord forums"}
                                 </Button>
                             </CardBody>
                         </Card>
@@ -282,21 +281,21 @@ export function SettingsClient({
                     {activeTab === "general" && canManagePermissions && (
                         <Card>
                             <CardHeader>
-                                <div className="space-y-1">
+                                <div>
                                     <CardTitle>Issue templates</CardTitle>
-                                    <p className="text-xs text-muted-foreground">
+                                    <p className="aui-card__desc">
                                         Named prefills staff can pick on the new-issue form. Using a template is optional.
                                     </p>
                                 </div>
                             </CardHeader>
                             <CardBody>
-                                <Link
+                                <ButtonLink
                                     href="/issues/templates"
-                                    className="inline-flex items-center gap-1.5 rounded-md border border-border bg-transparent px-3 h-8 text-xs font-medium text-foreground transition-colors hover:bg-muted"
+                                    variant="outline"
                                 >
-                                    <LayoutTemplate className="h-3.5 w-3.5" />
+                                    <LayoutTemplate />
                                     Manage templates
-                                </Link>
+                                </ButtonLink>
                             </CardBody>
                         </Card>
                     )}
@@ -304,9 +303,9 @@ export function SettingsClient({
                     {activeTab === "general" && (
                         <Card>
                             <CardHeader>
-                                <div className="space-y-1">
+                                <div>
                                     <CardTitle>Mod log</CardTitle>
-                                    <p className="text-xs text-muted-foreground">
+                                    <p className="aui-card__desc">
                                         New mod-log entries are posted to this Discord channel. Leave blank to
                                         disable notifications.
                                     </p>
@@ -327,12 +326,11 @@ export function SettingsClient({
                                 <Button
                                     type="button"
                                     onClick={saveModLogChannel}
-                                    disabled={isSavingModLog}
+                                    loading={isSavingModLog}
                                     variant="primary"
                                     size="md"
                                 >
-                                    {isSavingModLog && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-                                    {isSavingModLog ? "Saving..." : "Save mod-log channel"}
+                                    {isSavingModLog ? "Saving…" : "Save mod-log channel"}
                                 </Button>
                             </CardBody>
                         </Card>
@@ -341,9 +339,9 @@ export function SettingsClient({
                     {activeTab === "permissions" && canManagePermissions && (
                         <Card>
                             <CardHeader>
-                                <div className="space-y-1">
+                                <div>
                                     <CardTitle>Staff role permissions</CardTitle>
-                                    <p className="text-xs text-muted-foreground">
+                                    <p className="aui-card__desc">
                                         Define staff-panel roles here. Assign these roles to members from the Members page.
                                     </p>
                                 </div>
@@ -353,21 +351,20 @@ export function SettingsClient({
                                     <Input
                                         name="name"
                                         placeholder="New role name"
-                                        className="h-8 w-44 text-xs"
+                                        className="h-8 w-44"
                                         maxLength={60}
                                         required
                                     />
-                                    <select
+                                    <NativeSelect
                                         name="baseRole"
                                         defaultValue="Member"
-                                        className="h-8 rounded-md border border-input bg-elevated px-2 text-xs text-foreground focus-ring"
                                     >
                                         {baseRoles.map((role) => (
                                             <option key={role} value={role}>
                                                 {role}
                                             </option>
                                         ))}
-                                    </select>
+                                    </NativeSelect>
                                     <Button type="submit" size="sm">
                                         Create role
                                     </Button>
@@ -377,7 +374,7 @@ export function SettingsClient({
                                     {staffRoles.map((role) => {
                                         const rolePermissions = normalizeStaffPanelPermissions(role.permissions);
                                         return (
-                                            <div key={role.id} className="rounded-md border border-border bg-surface-2 p-3">
+                                            <div key={role.id} className="rounded-md bg-foreground/4 p-3">
                                                 <div className="flex flex-wrap items-start justify-between gap-3">
                                                     <div>
                                                         <div className="flex items-center gap-2">
@@ -407,7 +404,7 @@ export function SettingsClient({
                                                             <Input
                                                                 name="name"
                                                                 defaultValue={role.name}
-                                                                className="h-8 text-xs"
+                                                                className="h-8"
                                                                 maxLength={60}
                                                                 required
                                                             />
@@ -417,17 +414,16 @@ export function SettingsClient({
                                                         </form>
                                                         {(canChangeOwners || role.baseRole !== "Owner") && <form action={updateStaffRoleBaseRoleAction} className="flex gap-2">
                                                             <input type="hidden" name="roleId" value={role.id} />
-                                                            <select
+                                                            <NativeSelect
                                                                 name="baseRole"
                                                                 defaultValue={role.baseRole}
-                                                                className="h-8 rounded-md border border-input bg-elevated px-2 text-xs text-foreground focus-ring"
                                                             >
                                                                 {baseRoles.map((projectRole) => (
                                                                     <option key={projectRole} value={projectRole}>
                                                                         {projectRole}
                                                                     </option>
                                                                 ))}
-                                                            </select>
+                                                            </NativeSelect>
                                                             <Button type="submit" size="sm" variant="outline">
                                                                 Save
                                                             </Button>
@@ -452,38 +448,39 @@ export function SettingsClient({
                     {activeTab === "appearance" && (
                         <Card>
                             <CardHeader>
-                                <div className="space-y-1">
+                                <div>
                                     <CardTitle>Appearance</CardTitle>
-                                    <p className="text-xs text-muted-foreground">
-                                        Customize the look and feel of the application.
+                                    <p className="aui-card__desc">
+                                        Applies to this browser only.
                                     </p>
                                 </div>
                             </CardHeader>
                             <CardBody className="space-y-3">
-                                <p className="text-xs font-medium text-muted-foreground">Theme</p>
+                                <p className="aui-label">Theme</p>
                                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
                                     {(["light", "dark", "system"] as const).map((opt) => {
                                         const active = mounted && theme === opt;
                                         const swatch =
                                             opt === "light"
-                                                ? "bg-[#e6e8ec] border-[#cbd0d8]"
+                                                ? "bg-[#f0f0ee] border-[#d8d8d4]"
                                                 : opt === "dark"
-                                                    ? "bg-[#0d0e10] border-[#24272d]"
-                                                    : "bg-gradient-to-r from-[#e6e8ec] to-[#0d0e10] border-border";
+                                                    ? "bg-[#1b1b1b] border-[#434341]"
+                                                    : "bg-[linear-gradient(90deg,#f0f0ee_50%,#1b1b1b_50%)] border-border";
                                         return (
                                             <button
                                                 key={opt}
                                                 type="button"
+                                                aria-pressed={active}
                                                 onClick={() => setTheme(opt)}
                                                 className={cn(
-                                                    "relative flex flex-col items-center gap-2 rounded-md border p-4 text-center text-xs transition-colors",
+                                                    "relative flex items-center gap-3 rounded-lg border p-3 text-left text-[13px] transition-colors focus-ring",
                                                     active
                                                         ? "border-primary bg-primary/8"
                                                         : "border-border hover:border-border-strong"
                                                 )}
                                             >
                                                 {active && (
-                                                    <Check className="absolute right-2 top-2 h-3.5 w-3.5 text-primary" />
+                                                    <Check aria-hidden="true" className="absolute right-3 h-4 w-4 text-primary" />
                                                 )}
                                                 <span className={cn("h-7 w-7 rounded-full border", swatch)} />
                                                 <span className="font-medium capitalize text-foreground">{opt}</span>
@@ -501,9 +498,9 @@ export function SettingsClient({
                         <div className="space-y-5">
                             <Card>
                                 <CardHeader>
-                                    <div className="space-y-1">
+                                    <div>
                                         <CardTitle>Data export</CardTitle>
-                                        <p className="text-xs text-muted-foreground">
+                                        <p className="aui-card__desc">
                                             Export all your project data as JSON or CSV.
                                         </p>
                                     </div>
@@ -517,36 +514,30 @@ export function SettingsClient({
                                         <Button
                                             onClick={handleExportCSV}
                                             disabled={isExporting !== false}
+                                            loading={isExporting === "csv"}
                                             variant="outline"
                                             size="sm"
                                         >
-                                            {isExporting === "csv" ? (
-                                                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                                            ) : (
-                                                <Database className="h-3.5 w-3.5" />
-                                            )}
-                                            {isExporting === "csv" ? "Exporting..." : "Export CSV"}
+                                            <Database />
+                                            {isExporting === "csv" ? "Exporting…" : "Export CSV"}
                                         </Button>
                                         <Button
                                             onClick={handleExportJSON}
                                             disabled={isExporting !== false}
+                                            loading={isExporting === "json"}
                                             variant="outline"
                                             size="sm"
                                         >
-                                            {isExporting === "json" ? (
-                                                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                                            ) : (
-                                                <Database className="h-3.5 w-3.5" />
-                                            )}
-                                            {isExporting === "json" ? "Exporting..." : "Export JSON"}
+                                            <Database />
+                                            {isExporting === "json" ? "Exporting…" : "Export JSON"}
                                         </Button>
                                     </div>
                                 </CardBody>
                             </Card>
 
                             <Card className="border-danger/30">
-                                <CardHeader className="border-danger/20 bg-danger/5">
-                                    <CardTitle className="text-danger">Danger zone</CardTitle>
+                                <CardHeader className="border-danger/20">
+                                    <CardTitle>Delete project data</CardTitle>
                                 </CardHeader>
                                 <CardBody className="space-y-3">
                                     <p className="text-xs text-muted-foreground">
@@ -556,7 +547,7 @@ export function SettingsClient({
                                     <Button
                                         variant="danger"
                                         size="sm"
-                                        disabled={isDeleting}
+                                        loading={isDeleting}
                                         onClick={async () => {
                                             if (
                                                 confirm(
@@ -573,8 +564,7 @@ export function SettingsClient({
                                             }
                                         }}
                                     >
-                                        {isDeleting && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-                                        {isDeleting ? "Deleting..." : "Delete all project data"}
+                                        {isDeleting ? "Deleting…" : "Delete all project data"}
                                     </Button>
                                 </CardBody>
                             </Card>

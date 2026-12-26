@@ -32,6 +32,13 @@ export async function mutateIssue(issueId: string, input: Record<string, unknown
         nextUsers = await tx.user.findMany({ where: { id: { in: data.assigneeIds } }, select: { id: true, name: true, image: true }, orderBy: { id: "asc" } });
         if (nextUsers.length !== data.assigneeIds.length) throw new Error("ASSIGNEE_NOT_FOUND");
       }
+      const projectNames = new Map<string, string>();
+      if (data.projectId !== undefined && data.projectId !== previous.projectId) {
+        const ids = [data.projectId, previous.projectId].filter((id): id is string => !!id);
+        for (const project of await tx.project.findMany({ where: { id: { in: ids } }, select: { id: true, name: true } })) projectNames.set(project.id, project.name);
+        if (data.projectId && !projectNames.has(data.projectId)) throw new Error("PROJECT_NOT_FOUND");
+      }
+      const projectName = (id: string | null) => (id ? projectNames.get(id) ?? id : null);
       const changes = issueFieldChanges({ ...previous, assigneeIds: previousIds }, data);
       const { assigneeIds, ...fields } = data;
       const update: Prisma.IssueUncheckedUpdateInput = { ...fields };
@@ -42,13 +49,16 @@ export async function mutateIssue(issueId: string, input: Record<string, unknown
       }
       if (data.status === "BACKLOG" && previous.status !== "BACKLOG") update.backlogRank = await rankWhenEnteringBacklog(tx, previous.backlogRank);
       const issue = changes.length ? await tx.issue.update({ where: { id: issueId }, data: update, include: { assignees: issueAssigneeInclude } }) : previous;
+      // Subtasks follow their parent unless someone had already moved them elsewhere.
+      if (changes.some(change => change.field === "projectId")) await tx.issue.updateMany({ where: { parentIssueId: issueId, projectId: previous.projectId }, data: { projectId: data.projectId } });
       for (const change of changes) {
+        const isProject = change.field === "projectId";
         await tx.issueActivity.create({ data: {
           issueId, actorId: actor.userId,
           action: change.field === "status" ? "STATUS_CHANGE" : change.field === "assigneeIds" ? "ASSIGNEE_CHANGE" : "FIELD_CHANGE",
-          field: change.field === "assigneeIds" ? "assignees" : change.field,
-          oldValue: change.field === "assigneeIds" ? assigneeNames(previousUsers) || null : change.oldValue,
-          newValue: change.field === "assigneeIds" ? assigneeNames(nextUsers) || null : change.newValue,
+          field: change.field === "assigneeIds" ? "assignees" : isProject ? "project" : change.field,
+          oldValue: change.field === "assigneeIds" ? assigneeNames(previousUsers) || null : isProject ? projectName(change.oldValue) : change.oldValue,
+          newValue: change.field === "assigneeIds" ? assigneeNames(nextUsers) || null : isProject ? projectName(change.newValue) : change.newValue,
         } });
       }
       return { issue, changes, addedAssigneeIds: assignmentChanged ? (assigneeIds || []).filter(id => !previousIds.includes(id)) : [] };
@@ -74,6 +84,7 @@ export async function mutateIssue(issueId: string, input: Record<string, unknown
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") return { error: "This Discord post is already linked to another issue.", fieldErrors: { discordPostId: "Choose a post that is not already linked." } };
     if (error instanceof Error && error.message === "INVALID_SCHEDULE_RANGE") return { error: "Due date must be on or after the start date.", fieldErrors: { dueDate: "Choose a date on or after the scheduled start date." } };
     if (error instanceof Error && error.message === "ASSIGNEE_NOT_FOUND") return { error: "An assignee no longer exists.", fieldErrors: { assigneeIds: "Refresh and choose valid assignees." } };
+    if (error instanceof Error && error.message === "PROJECT_NOT_FOUND") return { error: "That project no longer exists.", fieldErrors: { projectId: "Refresh and choose another project." } };
     console.error("Issue transaction failed", error);
     return { error: "Could not save this issue. Refresh and try again." };
   }

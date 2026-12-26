@@ -42,7 +42,7 @@ export function WatchersMeta({
                             </span>
                         ))}
                         {extra > 0 && (
-                            <span className="text-[11px] text-muted-foreground">+{extra}</span>
+                            <span className="text-xs text-muted-foreground">+{extra}</span>
                         )}
                     </div>
                 )}

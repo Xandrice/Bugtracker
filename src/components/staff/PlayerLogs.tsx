@@ -15,5 +15,5 @@ export async function PlayerLogs({ identifier, params, permissions, recent = fal
     if (result.error) throw new Error(result.error);
     entries = advanced ? result.entries : result.entries.map(scrubLogEntry);
   } catch { entries = null; }
-  return entries ? <RecentLogActivity entries={entries} identifier={identifier} /> : <p role="alert" className="text-xs text-danger">Recent activity is unavailable. Open the Logs tab to retry.</p>;
+  return entries ? <RecentLogActivity entries={entries} identifier={identifier} /> : <p role="alert" className="text-xs text-danger-ink">Recent activity is unavailable. Open the Logs tab to retry.</p>;
 }

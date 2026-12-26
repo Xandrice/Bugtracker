@@ -1,7 +1,7 @@
 import { EvidenceLinks } from "@/components/ui/EvidenceLinks";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { ArrowLeft, Banknote } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { auth } from "@/../auth";
 import { db } from "@/lib/db";
 import { getStaffUsers } from "@/lib/staff";
@@ -24,6 +24,7 @@ import {
   formatMoneyAmount,
 } from "@/lib/compensation";
 import { updateCompensationRequest } from "../actions";
+import { NativeSelect } from "@/components/ui/Input";
 
 function formatStamp(value: Date | null | undefined) {
   return value ? new Date(value).toLocaleString() : null;
@@ -51,10 +52,9 @@ export default async function CompensationDetailPage({
         <PageHeader
           title="Compensation"
           description="Access is limited to staff roles."
-          icon={<Banknote className="h-4 w-4" />}
         />
         <Card className="border-danger/30">
-          <CardBody className="text-sm text-danger">{denied.error}</CardBody>
+          <CardBody className="text-sm text-danger-ink">{denied.error}</CardBody>
         </Card>
       </PageContainer>
     );
@@ -78,7 +78,7 @@ export default async function CompensationDetailPage({
   const resolvedLabel = request.status === "DENIED" ? "Denied" : "Approved";
 
   return (
-    <PageContainer className="max-w-3xl">
+    <PageContainer maxWidth="48rem">
       <Link
         href="/staff-tools/compensation"
         className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
@@ -90,7 +90,6 @@ export default async function CompensationDetailPage({
       <PageHeader
         title={request.playerName || request.playerIdentifier}
         description={request.reason}
-        icon={<Banknote className="h-4 w-4" />}
         actions={
           <Badge tone={compensationStatusTone(request.status)}>
             {compensationStatusLabel(request.status)}
@@ -147,7 +146,7 @@ export default async function CompensationDetailPage({
 
           {items.length > 0 && (
             <div>
-              <p className="mb-1.5 text-[11px] uppercase tracking-wider text-muted-foreground">
+              <p className="mb-1.5 text-xs text-muted-foreground">
                 Items
               </p>
               <div className="flex flex-wrap gap-1.5">
@@ -163,7 +162,7 @@ export default async function CompensationDetailPage({
 
           {request.evidence && (
             <div>
-              <p className="mb-1.5 text-[11px] uppercase tracking-wider text-muted-foreground">
+              <p className="mb-1.5 text-xs text-muted-foreground">
                 Evidence
               </p>
               <pre className="rounded-md border border-border bg-muted p-3 text-xs whitespace-pre-wrap">
@@ -172,7 +171,7 @@ export default async function CompensationDetailPage({
             </div>
           )}
 
-          <p className="rounded-md border border-border bg-surface-2 px-3 py-2 text-[11px] text-muted-foreground">
+          <p className="rounded-md bg-foreground/4 px-3 py-2 text-xs text-muted-foreground">
             This queue does not write cash, bank, or items to the live FiveM database. After
             approval, pay the player in-game or through txAdmin, then mark the request paid.
           </p>
@@ -181,11 +180,10 @@ export default async function CompensationDetailPage({
             <form action={updateCompensationRequest} className="flex flex-wrap items-end gap-2">
               <input type="hidden" name="id" value={request.id} />
               <div>
-                <label className="mb-1 block text-[11px] text-muted-foreground">Status</label>
-                <select
+                <label className="mb-1 block text-xs text-muted-foreground">Status</label>
+                <NativeSelect
                   name="status"
                   defaultValue={request.status}
-                  className="h-8 rounded-md border border-input bg-elevated px-2 text-xs"
                 >
                   <option value={request.status}>{compensationStatusLabel(request.status)}</option>
                   {transitions.map((status) => (
@@ -193,14 +191,13 @@ export default async function CompensationDetailPage({
                       {compensationStatusLabel(status)}
                     </option>
                   ))}
-                </select>
+                </NativeSelect>
               </div>
               <div>
-                <label className="mb-1 block text-[11px] text-muted-foreground">Assignee</label>
-                <select
+                <label className="mb-1 block text-xs text-muted-foreground">Assignee</label>
+                <NativeSelect
                   name="assigneeId"
                   defaultValue={request.assigneeId || "none"}
-                  className="h-8 rounded-md border border-input bg-elevated px-2 text-xs"
                 >
                   <option value="none">Unassigned</option>
                   {staffUsers.map((user) => (
@@ -208,7 +205,7 @@ export default async function CompensationDetailPage({
                       {user.name || user.id}
                     </option>
                   ))}
-                </select>
+                </NativeSelect>
               </div>
               <Button type="submit" size="sm" variant="primary">
                 Update

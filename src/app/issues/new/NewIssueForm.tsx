@@ -3,15 +3,17 @@
 import { useState, useRef } from "react";
 import Link from "next/link";
 import { mergeIssueTemplate } from "@/lib/issue-draft";
-import { ArrowLeft, Calendar, Loader2, Save } from "lucide-react";
+import { ArrowLeft, Calendar, Save } from "lucide-react";
 
 import { createIssue } from "@/app/actions";
 import { IssueActionForm, IssueFieldError, useIssueFormState } from "@/components/issues/IssueActionForm";
 import { PageContainer } from "@/components/ui/PageHeader";
 import { Card, CardBody, CardFooter, CardHeader, CardTitle } from "@/components/ui/Card";
 import { FieldRow, Input, Textarea } from "@/components/ui/Input";
-import { Button } from "@/components/ui/Button";
+import { Button, ButtonLink } from "@/components/ui/Button";
 import { Select } from "@/components/ui/Select";
+import type { ProjectSummary } from "@/lib/projects";
+import { projectOptions } from "@/components/projects/ProjectIcon";
 import {
   PRIORITY_OPTIONS,
   SEVERITY_OPTIONS,
@@ -30,8 +32,8 @@ import {
 function SubmitButton() {
   const { pending } = useIssueFormState();
   return (
-    <Button type="submit" variant="primary" size="md" disabled={pending}>
-      {pending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
+    <Button type="submit" variant="primary" size="md" loading={pending}>
+      <Save />
       {pending ? "Creating…" : "Create issue"}
     </Button>
   );
@@ -58,7 +60,8 @@ function templateDraft(prefill: IssueFormPrefill): IssueDraft {
   return { title: prefill.title, description: prefill.description, type: prefill.type, priority: prefill.priority, severity: prefill.severity,
     reproductionSteps: prefill.reproductionSteps, expectedBehavior: prefill.expectedBehavior, resourceName: prefill.resourceName };
 }
-function IssueFields({ prefill, createInBacklog, draft, edit }: {
+function IssueFields({ prefill, createInBacklog, draft, edit, projects }: {
+  projects: ProjectSummary[];
   prefill: IssueFormPrefill; createInBacklog: boolean; draft: IssueDraft; edit: (field: string, value: string) => void;
 }) {
   const { severity, type, priority, label } = draft;
@@ -77,6 +80,13 @@ function IssueFields({ prefill, createInBacklog, draft, edit }: {
             value={draft["title"] || ""} onChange={(event) => edit("title", event.target.value)} />
           <IssueFieldError field="title" />
           </FieldRow>
+
+          {projects.length > 0 && (
+            <FieldRow label="Project" htmlFor="projectId">
+              <Select id="projectId" name="projectId" value={draft.projectId ?? ""} onChange={(value) => edit("projectId", value)} options={projectOptions(projects)} size="md" />
+              <IssueFieldError field="projectId" />
+            </FieldRow>
+          )}
 
           <div className={`grid grid-cols-1 gap-3 ${isBug ? "md:grid-cols-3" : "md:grid-cols-2"}`}>
             <FieldRow label="Type" htmlFor="type">
@@ -230,12 +240,12 @@ function IssueFields({ prefill, createInBacklog, draft, edit }: {
           )}
       </CardBody>
       <CardFooter>
-        <Link
+        <ButtonLink
           href="/issues"
-          className="inline-flex items-center justify-center rounded-md border border-border bg-transparent px-3 h-9 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          variant="outline"
         >
           Cancel
-        </Link>
+        </ButtonLink>
         <SubmitButton />
       </CardFooter>
     </IssueActionForm>
@@ -249,6 +259,8 @@ export function NewIssueForm({
   fallbackType,
   canManageTemplates,
   evidenceDescription,
+  projects = [],
+  initialProjectId = "",
 }: {
   templates: IssueTemplateSummary[];
   selectedTemplate: IssueTemplateSummary | null;
@@ -256,9 +268,11 @@ export function NewIssueForm({
   fallbackType: IssueType;
   canManageTemplates: boolean;
   evidenceDescription?: string;
+  projects?: ProjectSummary[];
+  initialProjectId?: string;
 }) {
   const [templateId, setTemplateId] = useState(selectedTemplate?.id ?? "");
-  const [draft, setDraft] = useState<IssueDraft>(() => ({ label: "", tags: "", dueDate: "", discordPostId: "", ...templateDraft(issueFormPrefillFromTemplate(selectedTemplate, fallbackType)), ...(evidenceDescription ? { description: evidenceDescription } : {}) }));
+  const [draft, setDraft] = useState<IssueDraft>(() => ({ label: "", tags: "", dueDate: "", discordPostId: "", projectId: initialProjectId, ...templateDraft(issueFormPrefillFromTemplate(selectedTemplate, fallbackType)), ...(evidenceDescription ? { description: evidenceDescription } : {}) }));
   const dirty = useRef(new Set<string>(evidenceDescription ? ["description"] : []));
   const selected = templates.find((template) => template.id === templateId) ?? null;
   const prefill = issueFormPrefillFromTemplate(selected, fallbackType);
@@ -277,7 +291,7 @@ export function NewIssueForm({
   };
 
   return (
-    <PageContainer className="max-w-3xl">
+    <PageContainer maxWidth="48rem">
       <Link
         href={createInBacklog ? "/issues/backlog" : "/issues"}
         className="inline-flex w-fit items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors"
@@ -329,7 +343,7 @@ export function NewIssueForm({
                 }
               }}>Replace edited fields with template</button>
               {canManageTemplates && (
-                <p className="text-[11px] text-subtle-foreground">
+                <p className="text-xs text-subtle-foreground">
                   <Link href="/issues/templates" className="hover:text-foreground">
                     Manage templates
                   </Link>
@@ -340,6 +354,7 @@ export function NewIssueForm({
           </div>
         )}
         <IssueFields
+          projects={projects}
           draft={draft}
           edit={edit}
           prefill={prefill}

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Input } from "@/components/ui/Input";
+import { Input, NativeSelect } from "@/components/ui/Input";
 
 type Member = { discordId: string; name: string | null };
 
@@ -22,13 +22,12 @@ export function ReportSubjectFields({ members, initialName = "" }: { members: Me
     <div className="space-y-3">
       {members.length > 0 && (
         <div>
-          <label className="mb-1 block text-[11px] text-muted-foreground">
+          <label className="mb-1 block text-xs text-muted-foreground">
             Pick a known member (optional)
           </label>
-          <select
+          <NativeSelect
             defaultValue=""
             onChange={(e) => handleSelect(e.target.value)}
-            className="h-8 w-full rounded-md border border-input bg-elevated px-2 text-xs"
           >
             <option value="">— Select a member —</option>
             {members.map((m) => (
@@ -36,12 +35,12 @@ export function ReportSubjectFields({ members, initialName = "" }: { members: Me
                 {m.name || m.discordId}
               </option>
             ))}
-          </select>
+          </NativeSelect>
         </div>
       )}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div>
-          <label className="mb-1 block text-[11px] text-muted-foreground">
+          <label className="mb-1 block text-xs text-muted-foreground">
             Member Discord ID
           </label>
           <Input
@@ -53,7 +52,7 @@ export function ReportSubjectFields({ members, initialName = "" }: { members: Me
           />
         </div>
         <div>
-          <label className="mb-1 block text-[11px] text-muted-foreground">
+          <label className="mb-1 block text-xs text-muted-foreground">
             Member name / tag
           </label>
           <Input

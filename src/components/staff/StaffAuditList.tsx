@@ -55,7 +55,7 @@ export function StaffAuditList({
   showTarget?: boolean;
   error?: string;
 }) {
-  if (error) return <p role="alert" className="text-xs text-danger">{error}</p>;
+  if (error) return <p role="alert" className="text-xs text-danger-ink">{error}</p>;
   if (events.length === 0) {
     return (
       <div className="flex items-center gap-2 text-xs text-muted-foreground">
@@ -75,7 +75,7 @@ export function StaffAuditList({
         return (
           <div
             key={event.id}
-            className="flex items-start justify-between gap-3 rounded-md border border-border bg-surface-2 px-3 py-2.5"
+            className="flex items-start justify-between gap-3 rounded-md bg-foreground/4 px-3 py-2.5"
           >
             <div className="min-w-0 space-y-1">
               <div className="flex flex-wrap items-center gap-1.5">
@@ -86,12 +86,12 @@ export function StaffAuditList({
                   (targetHref ? (
                     <Link
                       href={targetHref}
-                      className="font-mono text-[11px] text-foreground hover:underline"
+                      className="font-mono text-xs text-foreground hover:underline"
                     >
                       {target}
                     </Link>
                   ) : (
-                    <span className="font-mono text-[11px] text-foreground">{target}</span>
+                    <span className="font-mono text-xs text-foreground">{target}</span>
                   ))}
               </div>
               <p className="text-sm text-foreground">
@@ -99,12 +99,12 @@ export function StaffAuditList({
                 <span className="text-muted-foreground">{formatStaffAuditAction(event)}</span>
               </p>
               {change && (
-                <p className="font-mono text-[11px] text-muted-foreground">
+                <p className="font-mono text-xs text-muted-foreground">
                   {event.field}: {change}
                 </p>
               )}
             </div>
-            <p title={new Date(event.createdAt).toLocaleString()} className="flex shrink-0 items-center gap-1 text-[11px] text-subtle-foreground">
+            <p title={new Date(event.createdAt).toLocaleString()} className="flex shrink-0 items-center gap-1 text-xs text-subtle-foreground">
               <Clock className="h-3 w-3" />
               {formatRelativeTime(event.createdAt)}
               <span>{new Date(event.createdAt).toLocaleString()}</span>

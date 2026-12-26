@@ -98,6 +98,18 @@ async function main() {
     await page.getByText('Simulated update failed', { exact: true }).waitFor();
     assert.equal(await page.getByLabel('Status for child-two', { exact: true }).inputValue(), 'OPEN');
     const picker = page.locator('details').filter({ has: page.locator('summary[aria-label="Assignees for child-two"]') });
+    const pickerRow = page.getByRole('row').filter({ has: page.locator('summary[aria-label="Assignees for child-two"]') });
+    const closedRow = await pickerRow.boundingBox();
+    await picker.locator('summary').click();
+    await picker.getByRole('checkbox', { name: 'Staff', exact: true }).waitFor();
+    assert.equal((await pickerRow.boundingBox()).height, closedRow.height, 'Opening the assignee list must not stretch its row');
+    await page.screenshot({ path: path.join(root, '.next/issue-checks/table-assignee-picker.png') });
+    await page.keyboard.press('Escape');
+    await picker.getByRole('checkbox', { name: 'Staff', exact: true }).waitFor({ state: 'hidden' });
+    await picker.locator('summary').click();
+    await picker.getByRole('checkbox', { name: 'Staff', exact: true }).waitFor();
+    await page.mouse.click(2, 2);
+    await picker.getByRole('checkbox', { name: 'Staff', exact: true }).waitFor({ state: 'hidden' });
     await picker.locator('summary').click();
     await picker.getByRole('checkbox', { name: 'Staff', exact: true }).check();
     await page.waitForFunction(() => window.lastAssignees?.join(',') === 'staff');

@@ -17,8 +17,11 @@ import { LeftSidebar } from "@/components/layout/LeftSidebar";
 import { GlobalSearchTrigger } from "@/components/layout/GlobalSearch";
 import { AppShellProviders } from "@/components/layout/AppShellProviders";
 import { ThemeProvider } from "@/components/providers/ThemeProvider";
+import { cookies } from "next/headers";
 import { auth } from "@/../auth";
+import { getSidebarData } from "@/lib/project-store";
 import {
+    canManageProjects,
     canViewLogs,
     canViewStaffEconomy,
     canViewStaffPlayers,
@@ -39,6 +42,7 @@ export default async function RootLayout({
 }>) {
     const session = await auth();
     const permissionContext = await getPermissionContext(session?.user?.id);
+    const [{ projects, myIssueCount }, cookieStore] = await Promise.all([getSidebarData(session?.user?.id), cookies()]);
     const showLogs = canViewLogs(permissionContext);
     const staffToolAccess = {
         players: canViewStaffPlayers(permissionContext),
@@ -47,7 +51,7 @@ export default async function RootLayout({
     };
 
     return (
-        <html lang="en" suppressHydrationWarning className="h-full">
+        <html lang="en" suppressHydrationWarning className={`${geistSans.variable} ${geistMono.variable} h-full`}>
             <head>
                 {/*
                   We ship our own dark mode, so ask Dark Reader / similar extensions
@@ -59,7 +63,7 @@ export default async function RootLayout({
             </head>
             <body
                 suppressHydrationWarning
-                className={`${geistSans.variable} ${geistMono.variable} antialiased h-full min-h-screen bg-background text-foreground overflow-hidden`}
+                className="antialiased h-full min-h-screen bg-background text-foreground overflow-hidden"
             >
                 <ThemeProvider
                     attribute="class"
@@ -67,16 +71,18 @@ export default async function RootLayout({
                     enableSystem
                     disableTransitionOnChange
                 >
-                    <AppShellProviders canCreate={!!session?.user?.id}>
-                        <div className="flex h-screen flex-col overflow-hidden">
-                            <TopNavbar />
-                            <div className="flex flex-1 min-h-0 overflow-hidden">
-                                <LeftSidebar
-                                    isLoggedIn={!!session?.user?.id}
-                                    canViewLogs={showLogs}
-                                    staffToolAccess={staffToolAccess}
-                                />
-                                <main className="flex-1 min-h-0 overflow-y-auto bg-background">
+                    <AppShellProviders canCreate={!!session?.user?.id} projects={projects} initialCollapsed={cookieStore.get("sidebar")?.value === "collapsed"}>
+                        <div className="flex h-dvh overflow-hidden">
+                            <LeftSidebar
+                                isLoggedIn={!!session?.user?.id}
+                                canViewLogs={showLogs}
+                                canManageProjects={canManageProjects(permissionContext)}
+                                myIssueCount={myIssueCount}
+                                staffToolAccess={staffToolAccess}
+                            />
+                            <div className="flex min-w-0 flex-1 flex-col">
+                                <TopNavbar />
+                                <main className="min-h-0 flex-1 overflow-y-auto bg-background">
                                     {children}
                                 </main>
                             </div>

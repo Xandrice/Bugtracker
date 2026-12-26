@@ -29,7 +29,7 @@ export function DataList({
           key={item.label}
           className="flex flex-col gap-0.5 border-b border-border/60 pb-2 last:border-b-0"
         >
-          <dt className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
+          <dt className="text-xs text-muted-foreground">
             {item.label}
           </dt>
           <dd
@@ -60,7 +60,7 @@ export function DataValue({ value, depth = 0 }: { value: unknown; depth?: number
       <ul className="space-y-1">
         {value.map((entry, index) => (
           <li key={index} className="flex gap-2">
-            <span className="text-[10px] text-muted-foreground tabular-nums">{index}</span>
+            <span className="text-xs text-muted-foreground tabular-nums">{index}</span>
             <DataValue value={entry} depth={depth + 1} />
           </li>
         ))}
@@ -75,7 +75,7 @@ export function DataValue({ value, depth = 0 }: { value: unknown; depth?: number
       <div className={cn("space-y-1", depth > 0 && "border-l border-border/60 pl-3")}>
         {entries.map(([key, entry]) => (
           <div key={key} className="flex flex-col gap-0.5 sm:flex-row sm:gap-3">
-            <span className="min-w-[140px] text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+            <span className="min-w-[140px] text-xs text-muted-foreground">
               {key}
             </span>
             <div className="text-sm text-foreground break-words">

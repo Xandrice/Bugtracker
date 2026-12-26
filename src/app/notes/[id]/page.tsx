@@ -11,7 +11,7 @@ import {
 import { canManageNote, getNotePermissionContext } from "@/lib/note-permissions";
 import { PageContainer } from "@/components/ui/PageHeader";
 import { Card, CardBody, CardHeader, CardTitle } from "@/components/ui/Card";
-import { Button } from "@/components/ui/Button";
+import { Button, ButtonLink } from "@/components/ui/Button";
 import { Avatar } from "@/components/ui/Avatar";
 import { MarkdownContent } from "@/components/ui/MarkdownContent";
 
@@ -44,7 +44,7 @@ export default async function NoteThreadPage({
     const canManageThread = canManageNote(permissionContext, thread.authorId);
 
     return (
-        <PageContainer className="max-w-3xl">
+        <PageContainer maxWidth="48rem">
             <Link
                 href={`/notes?category=${normalizeNoteThreadCategory(thread.category)}`}
                 className="inline-flex w-fit items-center gap-1.5 text-xs text-muted-foreground transition-colors hover:text-foreground"
@@ -58,7 +58,7 @@ export default async function NoteThreadPage({
                     <h1 className="text-2xl font-semibold leading-tight text-foreground">
                         {thread.title}
                     </h1>
-                    <span className="shrink-0 rounded border border-border bg-muted px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
+                    <span className="shrink-0 rounded border border-border bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">
                         {getNoteThreadCategoryLabel(thread.category)}
                     </span>
                 </div>
@@ -69,13 +69,13 @@ export default async function NoteThreadPage({
                 </p>
                 {canManageThread && (
                     <div className="flex items-center gap-1.5 pt-1">
-                        <Link
+                        <ButtonLink
                             href={`/notes/${thread.id}/edit`}
-                            className="inline-flex h-7 items-center gap-1.5 rounded-md border border-border bg-transparent px-2 text-xs font-medium text-foreground transition-colors hover:bg-muted"
+                            variant="outline" size="xs"
                         >
-                            <Pencil className="h-3 w-3" />
+                            <Pencil />
                             Edit
-                        </Link>
+                        </ButtonLink>
                         <form action={deleteTeamThread}>
                             <input type="hidden" name="threadId" value={thread.id} />
                             <Button type="submit" variant="danger" size="xs">
@@ -93,7 +93,7 @@ export default async function NoteThreadPage({
                         <Avatar src={thread.author?.image} name={thread.author?.name} size="sm" />
                         <CardTitle className="text-xs">{thread.author?.name || "Unknown"}</CardTitle>
                     </div>
-                    <span className="text-[11px] text-muted-foreground">
+                    <span className="text-xs text-muted-foreground">
                         {formatDate(thread.createdAt)}
                     </span>
                 </CardHeader>
@@ -106,7 +106,7 @@ export default async function NoteThreadPage({
                 <h3 className="flex items-center gap-2 text-sm font-semibold text-foreground">
                     <MessageSquare className="h-4 w-4 text-muted-foreground" />
                     Replies
-                    <span className="text-[11px] font-normal text-muted-foreground">
+                    <span className="text-xs font-normal text-muted-foreground">
                         {thread.replies.length}
                     </span>
                 </h3>
@@ -120,7 +120,7 @@ export default async function NoteThreadPage({
                                 </CardTitle>
                             </div>
                             <div className="flex items-center gap-2">
-                                <span className="text-[11px] text-muted-foreground">
+                                <span className="text-xs text-muted-foreground">
                                     {formatDate(reply.createdAt)}
                                 </span>
                                 {canManageNote(permissionContext, reply.authorId) && (

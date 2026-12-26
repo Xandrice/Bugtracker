@@ -1,18 +1,6 @@
-import {
-    AlertCircle,
-    ArrowDown,
-    ArrowUp,
-    Bug as BugIcon,
-    CheckCircle2,
-    Circle,
-    CircleDashed,
-    CircleDot,
-    Lightbulb,
-    Minus,
-    KanbanSquare,
-    SquareDot,
-} from "lucide-react";
+import { Bug as BugIcon, Lightbulb, SquareCheck } from "lucide-react";
 import type { ReactNode } from "react";
+import { PriorityIcon, StatusIcon } from "@/components/issues/IssueIcons";
 
 export type IssueStatus = "BACKLOG" | "OPEN" | "IN_PROGRESS" | "REVIEW" | "DONE";
 export type IssuePriority = "LOW" | "MEDIUM" | "HIGH" | "URGENT";
@@ -24,15 +12,15 @@ export const STATUS_META: Record<IssueStatus, {
     label: string;
     short: string;
     icon: ReactNode;
-    tone: "purple" | "info" | "warning" | "primary" | "success";
+    tone: "neutral" | "info" | "warning" | "purple" | "success";
     /** Text colour class matching the tone, for labels outside a Badge. */
     text: string;
 }> = {
-    BACKLOG: { label: "Backlog", short: "Backlog", icon: <KanbanSquare className="h-3.5 w-3.5 text-[rgb(149_125_255)]" />, tone: "purple", text: "text-[rgb(149_125_255)]" },
-    OPEN: { label: "Open", short: "Open", icon: <CircleDashed className="h-3.5 w-3.5 text-info" />, tone: "info", text: "text-info" },
-    IN_PROGRESS: { label: "In Progress", short: "In progress", icon: <CircleDot className="h-3.5 w-3.5 text-warning" />, tone: "warning", text: "text-warning" },
-    REVIEW: { label: "Review", short: "Review", icon: <AlertCircle className="h-3.5 w-3.5 text-primary" />, tone: "primary", text: "text-primary" },
-    DONE: { label: "Done", short: "Done", icon: <CheckCircle2 className="h-3.5 w-3.5 text-success" />, tone: "success", text: "text-success" },
+    BACKLOG: { label: "Backlog", short: "Backlog", icon: <StatusIcon status="BACKLOG" />, tone: "neutral", text: "text-muted-foreground" },
+    OPEN: { label: "Open", short: "Open", icon: <StatusIcon status="OPEN" />, tone: "info", text: "text-info-ink" },
+    IN_PROGRESS: { label: "In Progress", short: "In progress", icon: <StatusIcon status="IN_PROGRESS" />, tone: "warning", text: "text-warning-ink" },
+    REVIEW: { label: "Review", short: "Review", icon: <StatusIcon status="REVIEW" />, tone: "purple", text: "text-purple-ink" },
+    DONE: { label: "Done", short: "Done", icon: <StatusIcon status="DONE" />, tone: "success", text: "text-success-ink" },
 };
 
 export const PRIORITY_META: Record<IssuePriority, {
@@ -41,10 +29,10 @@ export const PRIORITY_META: Record<IssuePriority, {
     icon: ReactNode;
     tone: "neutral" | "warning" | "danger";
 }> = {
-    URGENT: { label: "Urgent", short: "P0", icon: <AlertCircle className="h-3.5 w-3.5 text-danger" />, tone: "danger" },
-    HIGH: { label: "High", short: "P1", icon: <ArrowUp className="h-3.5 w-3.5 text-warning" />, tone: "warning" },
-    MEDIUM: { label: "Medium", short: "P2", icon: <Minus className="h-3.5 w-3.5 text-muted-foreground" />, tone: "neutral" },
-    LOW: { label: "Low", short: "P3", icon: <ArrowDown className="h-3.5 w-3.5 text-subtle-foreground" />, tone: "neutral" },
+    URGENT: { label: "Urgent", short: "P0", icon: <PriorityIcon priority="URGENT" />, tone: "danger" },
+    HIGH: { label: "High", short: "P1", icon: <PriorityIcon priority="HIGH" />, tone: "warning" },
+    MEDIUM: { label: "Medium", short: "P2", icon: <PriorityIcon priority="MEDIUM" />, tone: "neutral" },
+    LOW: { label: "Low", short: "P3", icon: <PriorityIcon priority="LOW" />, tone: "neutral" },
 };
 
 export const TYPE_META: Record<IssueType, {
@@ -55,7 +43,7 @@ export const TYPE_META: Record<IssueType, {
 }> = {
     BUG: { label: "Bug", short: "Bug", icon: <BugIcon className="h-3.5 w-3.5 text-danger" />, tone: "danger" },
     FEATURE: { label: "Feature", short: "Feature", icon: <Lightbulb className="h-3.5 w-3.5 text-info" />, tone: "info" },
-    TASK: { label: "Task", short: "Task", icon: <SquareDot className="h-3.5 w-3.5 text-muted-foreground" />, tone: "neutral" },
+    TASK: { label: "Task", short: "Task", icon: <SquareCheck className="h-3.5 w-3.5 text-muted-foreground" />, tone: "neutral" },
 };
 
 export const SEVERITY_META: Record<IssueSeverity, {

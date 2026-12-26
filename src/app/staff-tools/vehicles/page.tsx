@@ -1,8 +1,8 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
-import { BarChart3, Car, Coins, RefreshCcw, Shield, Users } from "lucide-react";
+import { Car, RefreshCcw } from "lucide-react";
 import { auth } from "@/../auth";
 import { PageContainer, PageHeader } from "@/components/ui/PageHeader";
+import { AreaIcon } from "@/components/projects/ProjectIcon";
 import { Card, CardBody, CardHeader, CardTitle } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
 import { Button } from "@/components/ui/Button";
@@ -19,6 +19,8 @@ import {
 import { getStaffToolsSnapshot } from "@/lib/fivem-db";
 import { discordSignInUrl } from "@/lib/auth-urls";
 import { putAwayVehicleAction, refreshStaffSchemaAction, toggleVehicleStorageAction } from "../actions";
+import { StaffToolsNav } from "@/components/staff/StaffToolsNav";
+import { StatStrip } from "@/components/ui/StatStrip";
 
 function boolLabel(value: boolean | null, trueLabel: string, falseLabel: string) {
   if (value === true) return trueLabel;
@@ -51,10 +53,9 @@ export default async function StaffVehiclesPage({
         <PageHeader
           title="Staff tools"
           description="Access is limited to staff roles."
-          icon={<Shield className="h-4 w-4" />}
         />
         <Card className="border-danger/30">
-          <CardBody className="text-sm text-danger">{denied.error}</CardBody>
+          <CardBody className="text-sm text-danger-ink">{denied.error}</CardBody>
         </Card>
       </PageContainer>
     );
@@ -74,48 +75,21 @@ export default async function StaffVehiclesPage({
   );
 
   return (
-    <PageContainer className="max-w-[1600px]">
-      <PageHeader
-        title="Staff tools · Vehicles"
+    <PageContainer>
+      <PageHeader icon={<AreaIcon icon={Car} />}
+        title="Vehicles"
         description="Manage vehicle records in the game database."
-        icon={<Car className="h-4 w-4" />}
         actions={
-          <div className="flex items-center gap-2">
-            <Link
-              href="/staff-tools/dashboard"
-              className="inline-flex h-8 items-center gap-1.5 rounded-md border border-border px-2.5 text-xs font-medium text-foreground transition-colors hover:bg-muted hover:border-border-strong"
-            >
-              <BarChart3 className="h-3.5 w-3.5" />
-              Dashboard
-            </Link>
-            {showPlayersLink && (
-              <Link
-                href="/staff-tools/players"
-                className="inline-flex h-8 items-center gap-1.5 rounded-md border border-border px-2.5 text-xs font-medium text-foreground transition-colors hover:bg-muted hover:border-border-strong"
-              >
-                <Users className="h-3.5 w-3.5" />
-                Players
-              </Link>
-            )}
-            {showEconomyLink && (
-              <Link
-                href="/staff-tools/economy"
-                className="inline-flex h-8 items-center gap-1.5 rounded-md border border-border px-2.5 text-xs font-medium text-foreground transition-colors hover:bg-muted hover:border-border-strong"
-              >
-                <Coins className="h-3.5 w-3.5" />
-                Economy
-              </Link>
-            )}
-            {canRefreshSchema && (
-              <form action={refreshStaffSchemaAction}>
-                <Button type="submit" variant="outline" size="sm">
-                  <RefreshCcw className="h-3.5 w-3.5" />
-                  Refresh schema
-                </Button>
-              </form>
-            )}
-          </div>
-        }
+          canRefreshSchema && (
+            <form action={refreshStaffSchemaAction}>
+              <Button type="submit" variant="outline">
+                <RefreshCcw />
+                Refresh schema
+              </Button>
+            </form>
+          )
+        }
+        tabs={<StaffToolsNav current="vehicles" players={showPlayersLink} vehicles={true} economy={showEconomyLink} />}
       />
 
       {!snapshot.configured && (
@@ -139,7 +113,7 @@ export default async function StaffVehiclesPage({
           <CardHeader>
             <CardTitle>Unable to connect to FiveM database</CardTitle>
           </CardHeader>
-          <CardBody className="space-y-2 text-sm text-danger">
+          <CardBody className="space-y-2 text-sm text-danger-ink">
             <p>{snapshot.connectionError}</p>
             <p className="text-muted-foreground">
               Confirm your database host/firewall credentials and that this machine can reach the
@@ -151,36 +125,18 @@ export default async function StaffVehiclesPage({
 
       {snapshot.configured && !snapshot.connectionError && (
         <>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <Card>
-              <CardBody className="space-y-1 py-4">
-                <p className="text-[11px] uppercase tracking-wider text-muted-foreground">
-                  Vehicles tracked
-                </p>
-                <p className="text-2xl font-semibold tabular-nums text-foreground">
-                  {snapshot.stats.totalVehicles ?? "N/A"}
-                </p>
-              </CardBody>
-            </Card>
-            <Card>
-              <CardBody className="space-y-1 py-4">
-                <p className="text-[11px] uppercase tracking-wider text-muted-foreground">
-                  Player rows detected
-                </p>
-                <p className="text-2xl font-semibold tabular-nums text-foreground">
-                  {snapshot.stats.totalPlayers ?? "N/A"}
-                </p>
-              </CardBody>
-            </Card>
-          </div>
+          <StatStrip
+            items={[
+              { label: "Vehicles tracked", value: snapshot.stats.totalVehicles ?? "N/A" },
+              { label: "Player rows detected", value: snapshot.stats.totalPlayers ?? "N/A" },
+            ]}
+          />
 
-          <Card>
-            <CardBody className="py-3 text-xs text-muted-foreground">
-              {snapshot.vehicleCapabilities
-                ? `Vehicles table: ${snapshot.vehicleCapabilities.tableName}`
-                : "Vehicles table was not detected from the current schema."}
-            </CardBody>
-          </Card>
+          <p className="text-xs text-muted-foreground">
+            {snapshot.vehicleCapabilities
+              ? `Vehicles table: ${snapshot.vehicleCapabilities.tableName}`
+              : "Vehicles table was not detected from the current schema."}
+          </p>
 
           {canManageVehicles && snapshot.vehicleCapabilities && !canPutAwayVehicle && (
             <Card className="border-warning/30">
@@ -192,17 +148,14 @@ export default async function StaffVehiclesPage({
           )}
 
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between">
-              <CardTitle className="flex items-center gap-2 text-sm">
-                <Car className="h-4 w-4 text-warning" />
-                Vehicle management
-              </CardTitle>
+            <CardHeader className="flex-wrap">
+              <CardTitle>Vehicles</CardTitle>
               <form className="flex items-center gap-2" action="/staff-tools/vehicles" method="get">
                 <Input
                   name="vehicleQ"
                   defaultValue={vehicleQ}
                   placeholder="Search by plate, owner, or model"
-                  className="h-8 w-64 text-xs"
+                  className="h-8 w-64"
                 />
                 <Button size="sm" variant="outline" type="submit">
                   Search
@@ -211,29 +164,29 @@ export default async function StaffVehiclesPage({
             </CardHeader>
             <CardBody className="p-0">
               <div className="overflow-x-auto">
-                <table className="w-full text-left text-sm">
-                  <thead className="border-b border-border bg-surface-2 text-[10px] uppercase tracking-wider text-subtle-foreground">
+                <table className="aui-table">
+                  <thead>
                     <tr>
-                      <th className="px-4 py-2">Plate</th>
-                      <th className="px-4 py-2">Owner</th>
-                      <th className="px-4 py-2">Model</th>
-                      <th className="px-4 py-2">Garage</th>
-                      <th className="px-4 py-2">State</th>
-                      <th className="px-4 py-2 text-right">Actions</th>
+                      <th>Plate</th>
+                      <th>Owner</th>
+                      <th>Model</th>
+                      <th>Garage</th>
+                      <th>State</th>
+                      <th className="text-right">Actions</th>
                     </tr>
                   </thead>
                   <tbody>
                     {snapshot.vehicles.map((vehicle) => (
-                      <tr key={vehicle.key} className="border-b border-border hover:bg-muted/40">
-                        <td className="px-4 py-3 font-mono text-xs text-foreground">
+                      <tr key={vehicle.key}>
+                        <td className="font-mono text-foreground">
                           {vehicle.plate || "N/A"}
                         </td>
-                        <td className="px-4 py-3 font-mono text-xs text-muted-foreground">
+                        <td className="font-mono text-muted-foreground">
                           {vehicle.ownerIdentifier || "N/A"}
                         </td>
-                        <td className="px-4 py-3 text-xs text-foreground">{vehicle.model || "Unknown"}</td>
-                        <td className="px-4 py-3 text-xs text-muted-foreground">{vehicle.garage || "N/A"}</td>
-                        <td className="px-4 py-3">
+                        <td className="text-foreground">{vehicle.model || "Unknown"}</td>
+                        <td className="text-muted-foreground">{vehicle.garage || "N/A"}</td>
+                        <td>
                           <div className="flex items-center gap-1.5">
                             <Badge tone={vehicle.stored ? "success" : "warning"}>
                               {boolLabel(vehicle.stored, "Stored", "Out")}
@@ -243,7 +196,7 @@ export default async function StaffVehiclesPage({
                             </Badge>
                           </div>
                         </td>
-                        <td className="px-4 py-3">
+                        <td>
                           <div className="flex flex-wrap justify-end gap-1.5">
                             {canPutAwayVehicle && (
                               <form action={putAwayVehicleAction} className="flex flex-wrap justify-end gap-1.5">

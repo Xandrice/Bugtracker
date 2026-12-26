@@ -300,7 +300,7 @@ export function TemplatesManager({
 
       {archived.length > 0 && (
         <div className="space-y-3">
-          <h2 className="text-xs font-semibold uppercase tracking-wider text-subtle-foreground">
+          <h2 className="text-xs text-muted-foreground">
             Archived
           </h2>
           {archived.map((template) => (

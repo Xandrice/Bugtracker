@@ -23,6 +23,8 @@ test('PostgreSQL integration: grouped queries, scope, pagination, migration and 
     INSERT INTO "IssueWatcher" VALUES ('c001','staff');`);
   await pg.exec(fs.readFileSync(path.join(root, 'prisma/migrations/20260907000000_issue_list_indexes/migration.sql'), 'utf8'));
   await pg.exec(fs.readFileSync(path.join(root, 'prisma/migrations/20261019000000_issue_assignees/migration.sql'), 'utf8'));
+  await pg.exec(fs.readFileSync(path.join(root, 'prisma/migrations/20261226000000_projects/migration.sql'), 'utf8'));
+  assert.equal((await pg.query('SELECT COUNT(*)::int AS n FROM "Issue" WHERE "projectId" IS NULL')).rows[0].n, 172, 'Migration leaves every existing issue in place, without a project');
   assert.equal((await pg.query('SELECT COUNT(*)::int AS n FROM "IssueAssignee"')).rows[0].n, 70, 'Migration preserves every legacy assignment');
   let failAudit = false;
   let failNotifications = true;
@@ -47,7 +49,8 @@ test('PostgreSQL integration: grouped queries, scope, pagination, migration and 
           for (const { userId } of data.assignees.create) await connection.query('INSERT INTO "IssueAssignee" ("issueId", "userId") VALUES ($1,$2)', [where.id, userId]);
         }
         return getIssue(where.id);
-      } },
+      }, updateMany: ({ where, data }) => connection.query('UPDATE "Issue" SET "projectId"=$1 WHERE "parentIssueId"=$2 AND "projectId" IS NOT DISTINCT FROM $3', [data.projectId, where.parentIssueId, where.projectId]) },
+      project: { findMany: async ({ where }) => (await connection.query('SELECT id, name FROM "Project" WHERE id=ANY($1::text[])', [where.id.in])).rows },
       user: { findMany: async ({ where }) => (await connection.query('SELECT * FROM "User" WHERE id=ANY($1::text[]) ORDER BY id', [where.id.in])).rows },
       issueActivity: { create: async ({ data }) => {
         if (failAudit) throw new Error('Simulated audit failure');
@@ -140,6 +143,27 @@ test('PostgreSQL integration: grouped queries, scope, pagination, migration and 
   assert.equal(cleared.assignees.length, 0);
   assert.equal(cleared.assigneeId, null);
   assert.equal((await getIssueListPage({ assignee: 'UNASSIGNED' }, 'all', null)).matchingCount, 101);
+
+  await pg.exec(`INSERT INTO "Project" (id, slug, name, color, icon) VALUES ('garage','garage','Garage','#4A97E8','car'), ('police','police','Police','#7F87E6','shield');`);
+  assert.equal((await mutateIssue('p001', { projectId: 'garage' }, actor)).error, undefined);
+  const inProject = async (id) => (await pg.query('SELECT COUNT(*)::int AS n FROM "Issue" WHERE "projectId"=$1', [id])).rows[0].n;
+  assert.equal(await inProject('garage'), 71, 'Subtasks move with their parent');
+  const move = (await pg.query(`SELECT * FROM "IssueActivity" WHERE field='project' ORDER BY id DESC LIMIT 1`)).rows[0];
+  assert.deepEqual([move.oldValue, move.newValue], [null, 'Garage'], 'The history names the project');
+  await mutateIssue('c001', { projectId: 'police' }, actor);
+  await mutateIssue('p001', { projectId: '' }, actor);
+  assert.equal(await inProject('garage'), 0);
+  assert.equal(await inProject('police'), 1, 'A subtask moved elsewhere on its own stays there');
+  await mutateIssue('p001', { projectId: 'garage' }, actor);
+  const garage = await getIssueListPage({ project: 'garage' }, 'all', null);
+  assert.equal(garage.matchingCount, 68, 'Open subtasks in the project: 70, less one moved and one done');
+  assert.equal(garage.groupCount, 1);
+  assert.equal(garage.groups[0].parent.projectId, 'garage');
+  assert.equal((await getIssueListPage({ project: 'NONE' }, 'all', null)).matchingCount, 101);
+  assert.equal((await getIssueListPage({ project: "x' OR 1=1 --" }, 'all', null)).matchingCount, 0);
+  assert.ok((await mutateIssue('p003', { projectId: 'missing' }, actor)).error);
+  await pg.exec(`DELETE FROM "Project" WHERE id='garage';`);
+  assert.equal((await pg.query('SELECT COUNT(*)::int AS n FROM "Issue"')).rows[0].n, 172, 'Deleting a project keeps its issues');
   await pg.exec(`DELETE FROM "User" WHERE id='staff';`);
   assert.equal((await pg.query('SELECT COUNT(*)::int AS n FROM "IssueAssignee"')).rows[0].n, 0, 'Deleting a user removes their assignments');
 });

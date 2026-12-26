@@ -1,11 +1,13 @@
 "use client";
 
 import { useState, useRef } from "react";
-import { Send, Loader2 } from "lucide-react";
+import { Send } from "lucide-react";
 import { createTeamNote } from "@/app/actions";
+import { Kbd } from "@/components/ui/Kbd";
 import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
 import { cn } from "@/components/ui/cn";
+import { Checkbox } from "@/components/ui/Input";
 
 interface User {
     id: string;
@@ -116,9 +118,9 @@ export default function CommentForm({
             <input type="hidden" name="issueId" value={issueId} />
             <input type="hidden" name="internal" value={String(internal)} />
             <Avatar src={currentUserImage} size="md" name="You" />
-            <div className="relative flex-1 min-w-0 overflow-visible rounded-md border border-input bg-elevated focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/30 transition-colors">
+            <div className="relative flex-1 min-w-0 overflow-visible rounded-lg border border-border bg-elevated transition-[border-color,box-shadow] focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/22">
                 {showMentions && filteredUsers.length > 0 && (
-                    <div className="absolute bottom-full left-0 z-50 mb-1 flex max-h-[200px] w-64 flex-col overflow-y-auto rounded-md border border-border bg-elevated p-1 shadow-pop">
+                    <div className="absolute bottom-full left-0 z-50 mb-1 flex max-h-[200px] w-64 flex-col overflow-y-auto aui-popover aui-menu">
                         {filteredUsers.map((user, idx) => (
                             <button
                                 type="button"
@@ -128,12 +130,7 @@ export default function CommentForm({
                                     insertMention(user.name!);
                                 }}
                                 onMouseEnter={() => setSelectedIndex(idx)}
-                                className={cn(
-                                    "flex w-full cursor-pointer items-center gap-2 rounded-sm px-2 py-1.5 text-left text-xs transition-colors",
-                                    idx === selectedIndex
-                                        ? "bg-primary text-primary-foreground"
-                                        : "text-foreground hover:bg-muted"
-                                )}
+                                className={cn("aui-menu__item", idx === selectedIndex && "bg-foreground/7")}
                             >
                                 <Avatar src={user.image} name={user.name} size="xs" />
                                 <span className="truncate">{user.name}</span>
@@ -142,9 +139,9 @@ export default function CommentForm({
                     </div>
                 )}
 
-                <label className="flex items-center gap-2 px-3 pt-3 text-xs text-muted-foreground"><input type="checkbox" checked={internal} onChange={event => setInternal(event.target.checked)} disabled={isPending} />Internal note (visible only when signed in)</label>
+                <label className="flex items-center gap-2 px-3 pt-3 text-xs text-muted-foreground"><Checkbox checked={internal} onChange={event => setInternal(event.target.checked)} disabled={isPending} />Internal note (visible only when signed in)</label>
                 {linkedDiscord && <p className="px-3 pt-1 text-xs text-muted-foreground">{internal ? "This note stays in the tracker." : "This reply will also be posted to the Discord thread."}</p>}
-                {error && <p role="alert" className="px-3 pt-2 text-xs text-danger">{error}</p>}
+                {error && <p role="alert" className="px-3 pt-2 text-xs text-danger-ink">{error}</p>}
                 <textarea
                     ref={textareaRef}
                     name="content"
@@ -153,20 +150,21 @@ export default function CommentForm({
                     onChange={handleChange}
                     onKeyDown={handleKeyDown}
                     placeholder="Add a comment… Markdown supported. Use @ to mention people."
-                    className="block w-full resize-y bg-transparent p-3 text-sm text-foreground placeholder:text-subtle-foreground focus:outline-none min-h-[90px]"
+                    className="block w-full resize-y bg-transparent p-3 text-[13px] leading-5 text-foreground placeholder:text-subtle-foreground focus:outline-none min-h-[90px]"
                     disabled={isPending}
                 />
-                <div className="flex items-center justify-between border-t border-border bg-surface-2 px-2 py-1.5">
-                    <span className="px-1 text-[10px] text-subtle-foreground">
-                        Tip: <kbd className="rounded border border-border bg-surface px-1">@</kbd> to mention
+                <div className="flex items-center justify-between gap-2 px-2 pb-2">
+                    <span className="px-1 text-xs text-subtle-foreground">
+                        <Kbd>@</Kbd> to mention someone
                     </span>
                     <Button
                         type="submit"
                         variant="primary"
                         size="xs"
-                        disabled={isPending || !content.trim()}
+                        loading={isPending}
+                        disabled={!content.trim()}
                     >
-                        {isPending ? <Loader2 className="h-3 w-3 animate-spin" /> : <Send className="h-3 w-3" />}
+                        <Send />
                         {isPending ? "Sending…" : "Comment"}
                     </Button>
                 </div>

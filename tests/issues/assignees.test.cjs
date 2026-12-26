@@ -3,32 +3,32 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { loader } = require('./load-ts.cjs');
 
-test('the Kanban personal filter includes secondary assignees and assigned children under other owners', async () => {
+test('the board includes secondary assignees and assigned children under other owners, and stays inside its project', async () => {
   const people = ids => ids.map(id => ({ userId: id, user: { id, name: id, image: null } }));
   const rows = [
     { id: 'shared', parentIssueId: null, assigneeId: 'owner', assignees: people(['owner', 'staff']) },
     { id: 'other', parentIssueId: null, assigneeId: 'owner', assignees: people(['owner']) },
     { id: 'child', parentIssueId: 'other', assigneeId: 'owner', assignees: people(['owner', 'staff']) },
-  ].map(row => ({ ...row, publicKey: row.id, title: row.id, status: 'OPEN', priority: 'MEDIUM', type: 'TASK' }));
-  const matches = (row, where) => !where.assignees || row.assignees.some(assignment => assignment.userId === where.assignees.some.userId);
-  const page = loader({
+  ].map(row => ({ ...row, publicKey: row.id, title: row.id, status: 'OPEN', priority: 'MEDIUM', type: 'TASK', dueDate: null, categories: [], project: null, projectId: row.id === 'shared' ? 'garage' : null, _count: { notes: 0 } }));
+  const matches = (row, where) => (!where.projectId || row.projectId === where.projectId) && (!where.assignees || row.assignees.some(assignment => assignment.userId === where.assignees.some.userId));
+  const { BoardView } = loader({
     '@/../auth': { auth: async () => ({ user: { id: 'staff' } }) },
     '@/lib/db': { db: { issue: { findMany: async ({ where, select }) => rows.filter(row => matches(row, where)).map(row => ({
       ...row, parentIssue: rows.find(parent => parent.id === row.parentIssueId), subtasks: rows.filter(child => child.parentIssueId === row.id && matches(child, select.subtasks.where)),
     })) } } },
-    'next/link': { default: 'a', __esModule: true },
-    './MainKanbanBoard': { MainKanbanBoard: 'board' }, './BoardNewIssueButton': { BoardNewIssueButton: 'new-issue' },
-    '@/components/ui/PageHeader': { PageContainer: 'main', PageHeader: 'header' },
-  })('src/app/boards/main/page.tsx').default;
-  const tree = await page({ searchParams: Promise.resolve({ assignee: 'me' }) });
-  const board = tree.props.children.find(child => child?.type === 'board');
+    './IssueBoard': { IssueBoard: 'board' },
+    '@/components/ui/SegmentedLinks': { SegmentedLinks: 'nav' },
+  })('src/components/issues/BoardView.tsx');
+  const board = await BoardView({ basePath: '/boards/main', mine: true });
   assert.deepEqual(board.props.issues.map(issue => issue.id), ['shared', 'child']);
   assert.equal(board.props.issues[0].assignees.length, 2);
-  assert.equal(board.props.issues[1].orphanParentRef, 'other');
-  const all = await page({ searchParams: Promise.resolve({}) });
-  const allBoard = all.props.children.find(child => child?.type === 'board');
-  assert.equal(allBoard.props.issues.length, 3);
+  assert.equal(board.props.issues[1].parentRef, 'other');
+  // The subtask is on its parent's card, so it does not get a second one.
+  const allBoard = await BoardView({ basePath: '/boards/main', mine: false });
+  assert.deepEqual(allBoard.props.issues.map(issue => issue.id), ['shared', 'other']);
   assert.equal(allBoard.props.issues.find(issue => issue.id === 'other').subtasks[0].assignees.length, 2);
+  const project = await BoardView({ projectId: 'garage', basePath: '/projects/garage', mine: false });
+  assert.deepEqual(project.props.issues.map(issue => issue.id), ['shared']);
 });
 
 test('status changes notify every assignee and deduplicate reporter, watcher, and actor overlaps', async () => {

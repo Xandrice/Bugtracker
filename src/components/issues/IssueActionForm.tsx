@@ -8,7 +8,7 @@ export function useIssueFormState() { return useContext(FormState); }
 
 export function IssueFieldError({ field }: { field: string }) {
   const { result, errorPrefix } = useIssueFormState();
-  return result.fieldErrors?.[field] ? <p id={`${errorPrefix}-${field}`} role="alert" className="mt-1 text-xs text-danger">{result.fieldErrors[field]}</p> : null;
+  return result.fieldErrors?.[field] ? <p id={`${errorPrefix}-${field}`} role="alert" className="mt-1 text-xs text-danger-ink">{result.fieldErrors[field]}</p> : null;
 }
 
 /** Submit manually so React's successful-action reset cannot erase an invalid draft. */
@@ -44,7 +44,7 @@ export function IssueActionForm({ action, children, ...props }: Omit<FormHTMLAtt
         } finally { inFlight.current = false; }
       });
     }}>
-      {result.error && <p role="alert" className="rounded-md border border-danger/30 bg-danger/10 p-3 text-sm text-danger">{result.error}</p>}
+      {result.error && <p role="alert" className="rounded-md border border-danger/30 bg-danger/10 p-3 text-sm text-danger-ink">{result.error}</p>}
       {pending && <p role="status" className="p-2 text-xs text-muted-foreground">Saving...</p>}
       {children}
     </form>

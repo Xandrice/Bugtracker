@@ -1,11 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Check, Copy, KeyRound, Loader2 } from "lucide-react";
+import { Check, Copy, KeyRound } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card, CardBody, CardHeader, CardTitle } from "@/components/ui/Card";
-import { FieldRow, Input } from "@/components/ui/Input";
+import { FieldRow, Input, Checkbox } from "@/components/ui/Input";
 import { API_SCOPE_GROUP_LABELS, API_SCOPES, API_TOKEN_DEFAULT_DAYS, API_TOKEN_MAX_DAYS, type ApiScopeGroup } from "@/lib/api/scopes";
 import { PROJECT_ROLES } from "@/lib/project-roles";
 import {
@@ -16,6 +16,7 @@ import {
     type ApiTokenRow,
     type ApiTokenSettings,
 } from "./api-token-actions";
+import { Spinner } from "@/components/ui/Spinner";
 
 const GROUPS = Object.keys(API_SCOPE_GROUP_LABELS) as ApiScopeGroup[];
 
@@ -33,30 +34,30 @@ function TokenTable({ tokens, showOwner, onRevoke, busyId }: { tokens: ApiTokenR
     if (!tokens.length) return <p className="text-xs text-muted-foreground">No tokens yet.</p>;
     return (
         <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-                <thead className="text-muted-foreground">
+            <table className="aui-table">
+                <thead>
                     <tr>
-                        <th className="py-1.5 pr-3 font-medium">Name</th>
-                        {showOwner && <th className="py-1.5 pr-3 font-medium">Member</th>}
-                        <th className="py-1.5 pr-3 font-medium">Token</th>
-                        <th className="py-1.5 pr-3 font-medium">Scopes</th>
-                        <th className="py-1.5 pr-3 font-medium">Expires</th>
-                        <th className="py-1.5 pr-3 font-medium">Last used</th>
-                        <th className="py-1.5 pr-3 font-medium">Status</th>
-                        <th className="py-1.5" />
+                        <th>Name</th>
+                        {showOwner && <th>Member</th>}
+                        <th>Token</th>
+                        <th>Scopes</th>
+                        <th>Expires</th>
+                        <th>Last used</th>
+                        <th>Status</th>
+                        <th />
                     </tr>
                 </thead>
                 <tbody>
                     {tokens.map((token) => (
                         <tr key={token.id} className="border-t border-border align-top">
-                            <td className="py-2 pr-3 font-medium text-foreground">{token.name}</td>
-                            {showOwner && <td className="py-2 pr-3">{token.owner?.name || token.owner?.id || "—"}</td>}
-                            <td className="py-2 pr-3 font-mono">{token.prefix}…</td>
-                            <td className="max-w-[260px] py-2 pr-3 text-muted-foreground">{token.scopes.join(", ")}</td>
-                            <td className="whitespace-nowrap py-2 pr-3">{formatDate(token.expiresAt)}</td>
-                            <td className="whitespace-nowrap py-2 pr-3">{formatDate(token.lastUsedAt)}</td>
-                            <td className="py-2 pr-3"><StatusBadge token={token} /></td>
-                            <td className="py-2 text-right">
+                            <td className="pr-3 font-medium text-foreground">{token.name}</td>
+                            {showOwner && <td className="pr-3">{token.owner?.name || token.owner?.id || "—"}</td>}
+                            <td className="pr-3 font-mono">{token.prefix}…</td>
+                            <td className="max-w-[260px] pr-3 text-muted-foreground">{token.scopes.join(", ")}</td>
+                            <td className="whitespace-nowrap pr-3">{formatDate(token.expiresAt)}</td>
+                            <td className="whitespace-nowrap pr-3">{formatDate(token.lastUsedAt)}</td>
+                            <td className="pr-3"><StatusBadge token={token} /></td>
+                            <td className="text-right">
                                 {token.status === "active" && (
                                     <Button type="button" size="xs" variant="danger" disabled={busyId === token.id} onClick={() => onRevoke(token.id)}>
                                         {busyId === token.id ? "Revoking…" : "Revoke"}
@@ -164,8 +165,8 @@ export function ApiTokensPanel() {
         }
     };
 
-    if (loadError && !settings) return <Card><CardBody className="text-sm text-danger">{loadError}</CardBody></Card>;
-    if (!settings) return <Card><CardBody className="flex items-center gap-2 text-xs text-muted-foreground"><Loader2 className="h-3.5 w-3.5 animate-spin" />Loading API tokens…</CardBody></Card>;
+    if (loadError && !settings) return <Card><CardBody className="text-sm text-danger-ink">{loadError}</CardBody></Card>;
+    if (!settings) return <Card><CardBody className="flex items-center gap-2 text-xs text-muted-foreground"><Spinner />Loading API tokens…</CardBody></Card>;
 
     return (
         <>
@@ -181,7 +182,7 @@ export function ApiTokensPanel() {
                     </div>
                 </CardHeader>
                 <CardBody className="space-y-4">
-                    {loadError && <p role="alert" className="text-xs text-danger">{loadError}</p>}
+                    {loadError && <p role="alert" className="text-xs text-danger-ink">{loadError}</p>}
                     {newToken && (
                         <div role="status" className="space-y-2 rounded-md border border-success/40 bg-success/10 p-3">
                             <p className="text-xs font-medium text-foreground">Copy your new token now. It will not be shown again.</p>
@@ -207,21 +208,20 @@ export function ApiTokensPanel() {
                                 <legend className="text-xs font-medium text-foreground">Scopes</legend>
                                 {grouped.map(({ group, scopes: items }) => (
                                     <div key={group} className="space-y-1.5">
-                                        <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{API_SCOPE_GROUP_LABELS[group]}{group === "admin" || group === "danger" ? " — off unless ticked" : ""}</p>
+                                        <p className="text-xs text-muted-foreground">{API_SCOPE_GROUP_LABELS[group]}{group === "admin" || group === "danger" ? " — off unless ticked" : ""}</p>
                                         <div className="grid gap-1.5 sm:grid-cols-2">
                                             {items.map((scope) => (
                                                 <label key={scope.key} className="flex gap-2 rounded-md border border-border p-2 text-xs">
-                                                    <input type="checkbox" checked={scopes.has(scope.key)} onChange={() => toggleScope(scope.key)} />
-                                                    <span><span className="font-medium text-foreground">{scope.label}</span> <code className="font-mono text-[10px] text-muted-foreground">{scope.key}</code><br /><span className="text-muted-foreground">{scope.description}</span></span>
+                                                    <Checkbox checked={scopes.has(scope.key)} onChange={() => toggleScope(scope.key)} />
+                                                    <span><span className="font-medium text-foreground">{scope.label}</span> <code className="font-mono text-xs text-muted-foreground">{scope.key}</code><br /><span className="text-muted-foreground">{scope.description}</span></span>
                                                 </label>
                                             ))}
                                         </div>
                                     </div>
                                 ))}
                             </fieldset>
-                            {formError && <p role="alert" className="text-xs text-danger">{formError}</p>}
+                            {formError && <p role="alert" className="text-xs text-danger-ink">{formError}</p>}
                             <Button type="button" variant="primary" size="md" onClick={create} disabled={creating}>
-                                {creating && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
                                 {creating ? "Creating…" : "Create token"}
                             </Button>
                         </div>
@@ -250,12 +250,12 @@ export function ApiTokensPanel() {
                             <div className="flex flex-wrap gap-3">
                                 {PROJECT_ROLES.map((role) => (
                                     <label key={role} className="flex items-center gap-1.5 text-xs">
-                                        <input type="checkbox" checked={roles.has(role)} onChange={() => setRoles((current) => { const next = new Set(current); if (next.has(role)) next.delete(role); else next.add(role); return next; })} />
+                                        <Checkbox checked={roles.has(role)} onChange={() => setRoles((current) => { const next = new Set(current); if (next.has(role)) next.delete(role); else next.add(role); return next; })} />
                                         {role}
                                     </label>
                                 ))}
                             </div>
-                            <p className="text-[11px] text-muted-foreground">Removing a role stops its members&apos; tokens immediately (they are not revoked, so restoring the role brings them back).</p>
+                            <p className="text-xs text-muted-foreground">Removing a role stops its members&apos; tokens immediately (they are not revoked, so restoring the role brings them back).</p>
                             <div className="flex items-center gap-2">
                                 <Button type="button" size="sm" onClick={saveRoles} disabled={savingRoles}>{savingRoles ? "Saving…" : "Save roles"}</Button>
                                 {rolesMessage && <span role="status" className="text-xs text-muted-foreground">{rolesMessage}</span>}

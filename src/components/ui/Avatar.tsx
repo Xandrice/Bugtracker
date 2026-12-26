@@ -10,41 +10,38 @@ interface AvatarProps {
     className?: string;
 }
 
-const SIZES = {
-    xs: "h-5 w-5 text-[10px]",
-    sm: "h-6 w-6 text-[11px]",
-    md: "h-8 w-8 text-xs",
-    lg: "h-10 w-10 text-sm",
-};
+const SIZES = { xs: "aui-avatar--xs", sm: "", md: "aui-avatar--md", lg: "aui-avatar--lg" };
+const HUES = [214, 152, 40, 22, 330, 268, 174, 196];
 
+function hueFor(name: string) {
+    let hash = 0;
+    for (const char of name) hash = (hash * 31 + char.codePointAt(0)!) | 0;
+    return HUES[Math.abs(hash) % HUES.length];
+}
+
+function initials(name: string) {
+    const words = name.split(/\s+/).filter(Boolean);
+    if (words.length === 0) return "?";
+    const last = words.length > 1 ? words[words.length - 1] : "";
+    return [words[0], last].map((word) => Array.from(word)[0] ?? "").join("").toUpperCase();
+}
+
+/** Initials on a hue taken from the name; the picture fades in over them once it loads. */
 export function Avatar({ name, src, size = "sm", className }: AvatarProps) {
-    const [failed, setFailed] = useState(false);
-    const initial = name?.trim().charAt(0).toUpperCase() || "?";
-
-    if (src && !failed) {
-        return (
-            <img
-                src={src}
-                alt={name || "User"}
-                onError={() => setFailed(true)}
-                className={cn(
-                    "rounded-full border border-border object-cover bg-muted shrink-0",
-                    SIZES[size],
-                    className
-                )}
-            />
-        );
-    }
+    const [failedSrc, setFailedSrc] = useState<string | null>(null);
+    const label = name?.trim() || "";
 
     return (
         <span
-            className={cn(
-                "inline-flex items-center justify-center rounded-full border border-border bg-muted text-muted-foreground font-semibold shrink-0",
-                SIZES[size],
-                className
-            )}
+            role="img"
+            aria-label={label || "User"}
+            className={cn("aui-avatar", SIZES[size], className)}
+            style={{ "--hue": hueFor(label) } as React.CSSProperties}
         >
-            {initial}
+            <span aria-hidden="true">{initials(label)}</span>
+            {src && src !== failedSrc && (
+                <img src={src} alt="" onError={() => setFailedSrc(src)} className="aui-avatar__img" />
+            )}
         </span>
     );
 }

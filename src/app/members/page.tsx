@@ -1,4 +1,4 @@
-import { Mail, Plus, ShieldAlert, Users } from "lucide-react";
+import { Users, Mail, Plus, ShieldAlert } from "lucide-react";
 import { db } from "@/lib/db";
 import { auth } from "@/../auth";
 import {
@@ -7,6 +7,7 @@ import {
 } from "@/app/actions";
 import { ManageMemberActions } from "./components/ManageMemberActions";
 import { PageContainer, PageHeader } from "@/components/ui/PageHeader";
+import { AreaIcon } from "@/components/projects/ProjectIcon";
 import { Avatar } from "@/components/ui/Avatar";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -17,6 +18,7 @@ import {
     formatMemberActivityLabel,
     getMemberActivityStatus,
 } from "@/lib/time";
+import { Input, NativeSelect } from "@/components/ui/Input";
 
 type StaffRoleRow = {
     id: string;
@@ -150,27 +152,24 @@ export default async function MembersPage() {
     const recentCount = enrichedMembers.filter((member) => member.activityStatus === "recent").length;
 
     return (
-        <PageContainer className="max-w-[1200px]">
-            <PageHeader
+        <PageContainer maxWidth="1200px">
+            <PageHeader icon={<AreaIcon icon={Users} />}
                 title="Members"
                 description="Manage your team members, roles, and recent dashboard activity."
-                icon={<Users className="h-4 w-4" />}
                 actions={
                     canManage ? (
                         <form action={addProjectMember} className="flex gap-2">
-                            <input
+                            <Input
                                 name="discordId"
                                 placeholder="Discord ID…"
-                                className="h-8 w-44 rounded-md border border-input bg-elevated px-2.5 text-xs text-foreground placeholder:text-subtle-foreground focus-ring transition-colors hover:border-border-strong"
+                                aria-label="Discord ID"
+                                className="h-8 w-44"
                                 required
                             />
-                            <button
-                                type="submit"
-                                className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 h-8 text-xs font-medium text-primary-foreground transition-colors hover:bg-primary/90"
-                            >
-                                <Plus className="h-3.5 w-3.5" />
-                                Add
-                            </button>
+                            <Button type="submit" variant="primary">
+                                <Plus />
+                                Add member
+                            </Button>
                         </form>
                     ) : undefined
                 }
@@ -184,26 +183,25 @@ export default async function MembersPage() {
                 </span>
             </div>
 
-            <div className="overflow-hidden rounded-md border border-border bg-surface">
-                <table className="w-full text-left text-sm">
-                    <thead className="border-b border-border bg-surface-2 text-[10px] uppercase tracking-wider text-subtle-foreground">
+            <div className="overflow-x-auto aui-card">
+                <table className="aui-table">
+                    <thead>
                         <tr>
-                            <th className="px-4 py-2 font-medium">Member</th>
-                            {canManage && <th className="px-4 py-2 font-medium">Discord ID</th>}
-                            <th className="px-4 py-2 font-medium">Last seen</th>
-                            <th className="px-4 py-2 font-medium">App Role</th>
-                            <th className="px-4 py-2 font-medium">Staff Role</th>
-                            <th className="px-4 py-2 font-medium">Status</th>
-                            <th className="px-4 py-2 font-medium text-right">Actions</th>
+                            <th>Member</th>
+                            {canManage && <th>Discord ID</th>}
+                            <th>Last seen</th>
+                            <th>App Role</th>
+                            <th>Staff Role</th>
+                            <th>Status</th>
+                            <th className="text-right">Actions</th>
                         </tr>
                     </thead>
                     <tbody>
                         {enrichedMembers.map((member) => (
                                 <tr
                                     key={member.id}
-                                    className="border-b border-border last:border-b-0 transition-colors hover:bg-muted/40"
                                 >
-                                    <td className="px-4 py-3">
+                                    <td>
                                         <div className="flex items-center gap-3">
                                             <Avatar
                                                 src={member.displayImage}
@@ -223,20 +221,20 @@ export default async function MembersPage() {
                                             </div>
                                         </div>
                                     </td>
-                                    {canManage && <td className="px-4 py-3 font-mono text-xs text-muted-foreground">{member.discordId}</td>}
-                                    <td className="px-4 py-3">
-                                        <div className="flex flex-col gap-1">
+                                    {canManage && <td className="font-mono text-muted-foreground">{member.discordId}</td>}
+                                    <td>
+                                        <div className="flex flex-col items-start gap-1">
                                             <Badge tone={activityTone(member.activityStatus)}>
                                                 {member.activityLabel}
                                             </Badge>
                                             {member.lastSeenAt && member.activityStatus !== "active" && (
-                                                <span className="text-[11px] text-muted-foreground">
+                                                <span className="text-xs text-muted-foreground">
                                                     {member.lastSeenAt.toLocaleString()}
                                                 </span>
                                             )}
                                         </div>
                                     </td>
-                                    <td className="px-4 py-3">
+                                    <td>
                                         <div className="flex items-center gap-1.5 text-sm text-foreground">
                                             {member.role === "Admin" && (
                                                 <ShieldAlert className="h-3.5 w-3.5 text-danger" />
@@ -244,21 +242,20 @@ export default async function MembersPage() {
                                             {member.role}
                                         </div>
                                     </td>
-                                    <td className="px-4 py-3">
+                                    <td>
                                         {canChangeMember(member.id) ? (
                                             <form action={assignMemberStaffRoleAction} className="flex gap-2">
                                                 <input type="hidden" name="memberId" value={member.id} />
-                                                <select
+                                                <NativeSelect
                                                     name="staffRoleId"
                                                     defaultValue={member.staffRoleId || ""}
-                                                    className="h-8 rounded-md border border-input bg-elevated px-2 text-xs text-foreground focus-ring"
                                                 >
                                                     {assignableStaffRoles.map((role) => (
                                                         <option key={role.id} value={role.id}>
                                                             {role.name}
                                                         </option>
                                                     ))}
-                                                </select>
+                                                </NativeSelect>
                                                 <Button type="submit" size="sm" variant="outline">
                                                     Assign
                                                 </Button>
@@ -269,12 +266,12 @@ export default async function MembersPage() {
                                             </span>
                                         )}
                                     </td>
-                                    <td className="px-4 py-3">
+                                    <td>
                                         <Badge tone={member.status === "Active" ? "success" : "warning"}>
                                             {member.status}
                                         </Badge>
                                     </td>
-                                    <td className="px-4 py-3 text-right">
+                                    <td className="text-right">
                                         {canChangeMember(member.id) ? (
                                             <ManageMemberActions
                                                 memberId={member.id}

@@ -1,82 +1,86 @@
 "use client";
 
 import {
-  Area,
-  AreaChart,
   Bar,
   BarChart,
   CartesianGrid,
-  Cell,
-  Legend,
-  Pie,
-  PieChart,
+  LabelList,
+  Line,
+  LineChart,
   ResponsiveContainer,
   Tooltip,
   XAxis,
   YAxis,
 } from "recharts";
+import { EmptyState } from "@/components/ui/Section";
 
-export const CHART_COLORS = [
-  "#6366f1",
-  "#22c55e",
-  "#f59e0b",
-  "#ef4444",
-  "#06b6d4",
-  "#a855f7",
-  "#ec4899",
-  "#14b8a6",
-  "#eab308",
-  "#3b82f6",
-  "#f97316",
-  "#84cc16",
-];
+type Unit = "count" | "currency";
 
-const AXIS_TICK = { fontSize: 11, fill: "currentColor" } as const;
+// Every chart here has one series, so they all use the first slot.
+const SERIES = "var(--chart-1)";
+const AXIS_TICK = { fontSize: 12, fill: "var(--muted-foreground)" } as const;
+const GRID = "var(--border)";
+const CURSOR = { fill: "var(--foreground)", fillOpacity: 0.05 } as const;
 
 const tooltipStyle = {
-  backgroundColor: "var(--color-surface, #1a1a1a)",
-  border: "1px solid var(--color-border, #333)",
-  borderRadius: 8,
+  backgroundColor: "var(--elevated)",
+  border: "1px solid var(--border)",
+  borderRadius: 7,
+  boxShadow: "var(--aui-shadow-popover)",
   fontSize: 12,
-  color: "var(--color-foreground, #fff)",
+  color: "var(--foreground)",
 };
+const tooltipItemStyle = { color: "var(--foreground)" };
 
-function EmptyState({ label }: { label: string }) {
+const FORMATS: Record<Unit, { short: Intl.NumberFormat; full: Intl.NumberFormat }> = {
+  count: {
+    short: new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 }),
+    full: new Intl.NumberFormat("en-US"),
+  },
+  currency: {
+    short: new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", notation: "compact", maximumFractionDigits: 1 }),
+    full: new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }),
+  },
+};
+// Compact only from 10,000 up: "1.1K" would label both 1,080 and 1,140.
+const short = (unit: Unit) => (value: unknown) => {
+  const number = Number(value) || 0;
+  return FORMATS[unit][Math.abs(number) < 10_000 ? "full" : "short"].format(number);
+};
+const full = (unit: Unit) => (value: unknown) => FORMATS[unit].full.format(Number(value) || 0);
+
+function NoData({ height, label }: { height: number; label: string }) {
   return (
-    <div className="flex h-[240px] items-center justify-center text-xs text-muted-foreground">
-      {label}
+    <div className="flex items-center justify-center" style={{ height }}>
+      <EmptyState title={label} />
     </div>
   );
 }
 
 export function HorizontalBarPanel({
   data,
-  color = CHART_COLORS[0],
+  valueLabel,
+  unit = "count",
   height = 280,
-  emptyLabel = "No data available.",
+  emptyLabel = "No data available",
 }: {
   data: { name: string; count: number }[];
-  color?: string;
+  valueLabel: string;
+  unit?: Unit;
   height?: number;
   emptyLabel?: string;
 }) {
-  if (!data.length) return <EmptyState label={emptyLabel} />;
+  if (!data.length) return <NoData height={height} label={emptyLabel} />;
   return (
-    <div className="text-muted-foreground" style={{ width: "100%", height }}>
+    <div style={{ width: "100%", height }}>
       <ResponsiveContainer width="100%" height="100%">
-        <BarChart data={data} layout="vertical" margin={{ left: 12, right: 16, top: 4, bottom: 4 }}>
-          <CartesianGrid horizontal={false} strokeOpacity={0.12} />
-          <XAxis type="number" tick={AXIS_TICK} allowDecimals={false} axisLine={false} tickLine={false} />
-          <YAxis
-            type="category"
-            dataKey="name"
-            tick={AXIS_TICK}
-            width={110}
-            axisLine={false}
-            tickLine={false}
-          />
-          <Tooltip contentStyle={tooltipStyle} cursor={{ fillOpacity: 0.06 }} />
-          <Bar dataKey="count" fill={color} radius={[0, 4, 4, 0]} maxBarSize={22} />
+        <BarChart data={data} layout="vertical" margin={{ left: 0, right: 52, top: 0, bottom: 0 }}>
+          <XAxis type="number" hide />
+          <YAxis type="category" dataKey="name" tick={AXIS_TICK} width={112} axisLine={false} tickLine={false} />
+          <Tooltip contentStyle={tooltipStyle} itemStyle={tooltipItemStyle} cursor={CURSOR} formatter={full(unit)} />
+          <Bar dataKey="count" name={valueLabel} fill={SERIES} radius={[0, 4, 4, 0]} maxBarSize={16}>
+            <LabelList dataKey="count" position="right" formatter={short(unit)} fill="var(--foreground)" fontSize={12} />
+          </Bar>
         </BarChart>
       </ResponsiveContainer>
     </div>
@@ -86,116 +90,69 @@ export function HorizontalBarPanel({
 export function VerticalBarPanel({
   data,
   xKey,
-  color = CHART_COLORS[0],
+  valueLabel,
+  unit = "count",
   height = 280,
-  emptyLabel = "No data available.",
+  emptyLabel = "No data available",
 }: {
   data: Record<string, string | number>[];
   xKey: string;
-  color?: string;
+  valueLabel: string;
+  unit?: Unit;
   height?: number;
   emptyLabel?: string;
 }) {
-  if (!data.length) return <EmptyState label={emptyLabel} />;
+  if (!data.length) return <NoData height={height} label={emptyLabel} />;
   return (
-    <div className="text-muted-foreground" style={{ width: "100%", height }}>
+    <div style={{ width: "100%", height }}>
       <ResponsiveContainer width="100%" height="100%">
-        <BarChart data={data} margin={{ left: 4, right: 8, top: 4, bottom: 4 }}>
-          <CartesianGrid vertical={false} strokeOpacity={0.12} />
-          <XAxis dataKey={xKey} tick={AXIS_TICK} axisLine={false} tickLine={false} />
-          <YAxis tick={AXIS_TICK} allowDecimals={false} axisLine={false} tickLine={false} width={36} />
-          <Tooltip contentStyle={tooltipStyle} cursor={{ fillOpacity: 0.06 }} />
-          <Bar dataKey="count" fill={color} radius={[4, 4, 0, 0]} maxBarSize={48} />
+        <BarChart data={data} margin={{ left: 0, right: 0, top: 20, bottom: 0 }}>
+          <XAxis dataKey={xKey} tick={AXIS_TICK} axisLine={{ stroke: GRID }} tickLine={false} />
+          <YAxis hide />
+          <Tooltip contentStyle={tooltipStyle} itemStyle={tooltipItemStyle} cursor={CURSOR} formatter={full(unit)} />
+          <Bar dataKey="count" name={valueLabel} fill={SERIES} radius={[4, 4, 0, 0]} maxBarSize={32}>
+            <LabelList dataKey="count" position="top" formatter={short(unit)} fill="var(--foreground)" fontSize={12} />
+          </Bar>
         </BarChart>
       </ResponsiveContainer>
     </div>
   );
 }
 
-export function DonutPanel({
-  data,
-  height = 280,
-  emptyLabel = "No data available.",
-}: {
-  data: { name: string; value: number }[];
-  height?: number;
-  emptyLabel?: string;
-}) {
-  const total = data.reduce((sum, item) => sum + item.value, 0);
-  if (!total) return <EmptyState label={emptyLabel} />;
-  return (
-    <div className="text-muted-foreground" style={{ width: "100%", height }}>
-      <ResponsiveContainer width="100%" height="100%">
-        <PieChart>
-          <Pie
-            data={data}
-            dataKey="value"
-            nameKey="name"
-            innerRadius="55%"
-            outerRadius="80%"
-            paddingAngle={2}
-            stroke="none"
-          >
-            {data.map((entry, index) => (
-              <Cell key={entry.name} fill={CHART_COLORS[index % CHART_COLORS.length]} />
-            ))}
-          </Pie>
-          <Tooltip contentStyle={tooltipStyle} />
-          <Legend
-            verticalAlign="bottom"
-            height={36}
-            iconType="circle"
-            wrapperStyle={{ fontSize: 11 }}
-          />
-        </PieChart>
-      </ResponsiveContainer>
-    </div>
-  );
-}
-
-export function AreaTrendPanel({
+/** One measure over time. Measures on different scales get a chart each. */
+export function TrendPanel({
   data,
   xKey,
-  series,
-  height = 280,
-  emptyLabel = "No history captured yet.",
+  dataKey,
+  valueLabel,
+  unit = "count",
+  height = 200,
 }: {
   data: Record<string, string | number>[];
   xKey: string;
-  series: { key: string; label: string; color: string }[];
+  dataKey: string;
+  valueLabel: string;
+  unit?: Unit;
   height?: number;
-  emptyLabel?: string;
 }) {
-  if (data.length < 2) return <EmptyState label={emptyLabel} />;
   return (
-    <div className="text-muted-foreground" style={{ width: "100%", height }}>
+    <div style={{ width: "100%", height }}>
       <ResponsiveContainer width="100%" height="100%">
-        <AreaChart data={data} margin={{ left: 4, right: 8, top: 4, bottom: 4 }}>
-          <defs>
-            {series.map((s) => (
-              <linearGradient key={s.key} id={`grad-${s.key}`} x1="0" y1="0" x2="0" y2="1">
-                <stop offset="5%" stopColor={s.color} stopOpacity={0.4} />
-                <stop offset="95%" stopColor={s.color} stopOpacity={0} />
-              </linearGradient>
-            ))}
-          </defs>
-          <CartesianGrid vertical={false} strokeOpacity={0.12} />
-          <XAxis dataKey={xKey} tick={AXIS_TICK} axisLine={false} tickLine={false} />
-          <YAxis tick={AXIS_TICK} axisLine={false} tickLine={false} width={48} />
-          <Tooltip contentStyle={tooltipStyle} />
-          <Legend verticalAlign="top" height={28} iconType="plainline" wrapperStyle={{ fontSize: 11 }} />
-          {series.map((s) => (
-            <Area
-              key={s.key}
-              type="monotone"
-              dataKey={s.key}
-              name={s.label}
-              stroke={s.color}
-              fill={`url(#grad-${s.key})`}
-              strokeWidth={2}
-            />
-          ))}
-        </AreaChart>
+        <LineChart data={data} margin={{ left: 0, right: 12, top: 8, bottom: 0 }}>
+          <CartesianGrid vertical={false} stroke={GRID} />
+          <XAxis dataKey={xKey} tick={AXIS_TICK} axisLine={{ stroke: GRID }} tickLine={false} minTickGap={32} />
+          <YAxis tick={AXIS_TICK} axisLine={false} tickLine={false} width={52} domain={["auto", "auto"]} tickFormatter={short(unit)} />
+          <Tooltip contentStyle={tooltipStyle} itemStyle={tooltipItemStyle} cursor={{ stroke: "var(--border-strong)" }} formatter={full(unit)} />
+          <Line
+            type="linear"
+            dataKey={dataKey}
+            name={valueLabel}
+            stroke={SERIES}
+            strokeWidth={2}
+            dot={false}
+            activeDot={{ r: 4, stroke: "var(--surface)", strokeWidth: 2 }}
+          />
+        </LineChart>
       </ResponsiveContainer>
     </div>
   );
