@@ -48,7 +48,7 @@ export function EditIssueDetailsForm({ issue }: { issue: IssueForEdit }) {
     const dueStr = issue.dueDate ? new Date(issue.dueDate).toISOString().slice(0, 10) : "";
 
     return (
-        <details className="rounded-md border border-border bg-surface">
+        <details className="aui-card">
             <summary className="cursor-pointer list-none px-4 py-3 text-sm font-semibold text-foreground hover:bg-muted/40 [&::-webkit-details-marker]:hidden">
                 Edit details
                 <p className="mt-1 text-xs font-normal text-muted-foreground">

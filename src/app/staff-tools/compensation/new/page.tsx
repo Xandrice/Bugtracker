@@ -1,10 +1,9 @@
-import { Banknote } from "lucide-react";
 import { redirect } from "next/navigation";
 import { auth } from "@/../auth";
 import { PageContainer, PageHeader } from "@/components/ui/PageHeader";
 import { Card, CardBody } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
-import { Input } from "@/components/ui/Input";
+import { Input, NativeSelect } from "@/components/ui/Input";
 import {
   canManageCompensation,
   getPermissionContext,
@@ -31,14 +30,13 @@ export default async function NewCompensationRequestPage({
   );
   if (denied) {
     return (
-      <PageContainer className="max-w-2xl">
+      <PageContainer maxWidth="42rem">
         <PageHeader
           title="New compensation request"
           description="Access is limited to staff who can manage players."
-          icon={<Banknote className="h-4 w-4" />}
         />
         <Card className="border-danger/30">
-          <CardBody className="text-sm text-danger">{denied.error}</CardBody>
+          <CardBody className="text-sm text-danger-ink">{denied.error}</CardBody>
         </Card>
       </PageContainer>
     );
@@ -48,17 +46,16 @@ export default async function NewCompensationRequestPage({
   const staffUsers = await getStaffUsers();
 
   return (
-    <PageContainer className="max-w-2xl">
+    <PageContainer maxWidth="42rem">
       <PageHeader
         title="New compensation request"
         description="File a refund for lost items, a wipe, or bug loss. This does not pay the player — payout stays in-game / txAdmin."
-        icon={<Banknote className="h-4 w-4" />}
       />
       <Card>
         <CardBody>
           <form action={createCompensationRequest} className="space-y-4">
             <div>
-              <label className="mb-1 block text-[11px] text-muted-foreground">
+              <label className="mb-1 block text-xs text-muted-foreground">
                 Citizen ID / identifier
               </label>
               <Input
@@ -70,7 +67,7 @@ export default async function NewCompensationRequestPage({
             </div>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
-                <label className="mb-1 block text-[11px] text-muted-foreground">
+                <label className="mb-1 block text-xs text-muted-foreground">
                   Character name (optional)
                 </label>
                 <Input
@@ -80,7 +77,7 @@ export default async function NewCompensationRequestPage({
                 />
               </div>
               <div>
-                <label className="mb-1 block text-[11px] text-muted-foreground">
+                <label className="mb-1 block text-xs text-muted-foreground">
                   Discord ID (optional)
                 </label>
                 <Input
@@ -92,7 +89,7 @@ export default async function NewCompensationRequestPage({
               </div>
             </div>
             <div>
-              <label className="mb-1 block text-[11px] text-muted-foreground">Reason</label>
+              <label className="mb-1 block text-xs text-muted-foreground">Reason</label>
               <textarea
                 name="reason"
                 required
@@ -102,20 +99,20 @@ export default async function NewCompensationRequestPage({
             </div>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
-                <label className="mb-1 block text-[11px] text-muted-foreground">
+                <label className="mb-1 block text-xs text-muted-foreground">
                   Cash amount (optional)
                 </label>
                 <Input name="cashAmount" inputMode="decimal" placeholder="0" />
               </div>
               <div>
-                <label className="mb-1 block text-[11px] text-muted-foreground">
+                <label className="mb-1 block text-xs text-muted-foreground">
                   Bank amount (optional)
                 </label>
                 <Input name="bankAmount" inputMode="decimal" placeholder="0" />
               </div>
             </div>
             <div>
-              <label className="mb-1 block text-[11px] text-muted-foreground">
+              <label className="mb-1 block text-xs text-muted-foreground">
                 Items (optional, one per line)
               </label>
               <textarea
@@ -123,13 +120,13 @@ export default async function NewCompensationRequestPage({
                 placeholder={"lockpick x3\nweapon_pistol\nbread: 5"}
                 className="min-h-[80px] w-full rounded-md border border-input bg-elevated px-3 py-2 text-sm focus-ring"
               />
-              <p className="mt-1 text-[11px] text-subtle-foreground">
+              <p className="mt-1 text-xs text-subtle-foreground">
                 Formats: <code>name</code>, <code>3 x name</code>, <code>name x3</code>, or{" "}
                 <code>name: 3</code>.
               </p>
             </div>
             <div>
-              <label className="mb-1 block text-[11px] text-muted-foreground">
+              <label className="mb-1 block text-xs text-muted-foreground">
                 Evidence notes / links (optional)
               </label>
               <textarea
@@ -139,13 +136,12 @@ export default async function NewCompensationRequestPage({
               />
             </div>
             <div>
-              <label className="mb-1 block text-[11px] text-muted-foreground">
+              <label className="mb-1 block text-xs text-muted-foreground">
                 Assign to (optional)
               </label>
-              <select
+              <NativeSelect
                 name="assigneeId"
                 defaultValue="none"
-                className="h-8 w-full rounded-md border border-input bg-elevated px-2 text-xs"
               >
                 <option value="none">Unassigned</option>
                 {staffUsers.map((user) => (
@@ -153,7 +149,7 @@ export default async function NewCompensationRequestPage({
                     {user.name || user.id}
                   </option>
                 ))}
-              </select>
+              </NativeSelect>
             </div>
             <Button type="submit" variant="primary" size="sm">
               File request

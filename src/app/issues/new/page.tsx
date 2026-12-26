@@ -7,17 +7,19 @@ import {
   toIssueTemplateSummary,
 } from "@/lib/issue-templates";
 import { normalizeType } from "@/lib/issue-tokens";
+import { getActiveProjects } from "@/lib/project-store";
 import { NewIssueForm } from "./NewIssueForm";
 
 export default async function NewIssuePage({
   searchParams,
 }: {
-  searchParams: Promise<{ type?: string; status?: string; template?: string; description?: string }>;
+  searchParams: Promise<{ type?: string; status?: string; template?: string; description?: string; project?: string }>;
 }) {
   const params = await searchParams;
   const [session] = await Promise.all([auth(), ensureDefaultIssueTemplates()]);
-  const [permissions, templates] = await Promise.all([
+  const [permissions, projects, templates] = await Promise.all([
     getPermissionContext(session?.user?.id),
+    session?.user?.id ? getActiveProjects() : [],
     db.issueTemplate.findMany({
       where: { archivedAt: null },
       orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
@@ -33,6 +35,8 @@ export default async function NewIssuePage({
       selectedTemplate={selected ? toIssueTemplateSummary(selected) : null}
       createInBacklog={params.status === "BACKLOG"}
       fallbackType={normalizeType(params.type ?? "BUG")}
+      projects={projects}
+      initialProjectId={projects.find((project) => project.slug === params.project)?.id}
       canManageTemplates={canAccessSettings(permissions)}
     />
   );

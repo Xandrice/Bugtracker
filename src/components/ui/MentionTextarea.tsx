@@ -113,7 +113,7 @@ export function MentionTextarea({ wrapperClassName = "", ...props }: MentionText
     return (
         <div className={`relative ${wrapperClassName}`}>
             {showMentions && filteredUsers.length > 0 && (
-                <div className="absolute left-0 top-full z-50 mt-1 flex max-h-[200px] w-64 flex-col overflow-y-auto rounded-md border border-border bg-elevated p-1 shadow-pop">
+                <div className="absolute left-0 top-full z-50 mt-1 flex max-h-[200px] w-64 flex-col overflow-y-auto aui-popover aui-menu">
                     {filteredUsers.map((user, idx) => (
                         <button
                             type="button"
@@ -123,11 +123,7 @@ export function MentionTextarea({ wrapperClassName = "", ...props }: MentionText
                                 insertMention(user.name!);
                             }}
                             onMouseEnter={() => setSelectedIndex(idx)}
-                            className={`flex w-full cursor-pointer items-center gap-2 rounded-sm px-2 py-1.5 text-left text-xs transition-colors ${
-                                idx === selectedIndex
-                                    ? "bg-primary text-primary-foreground"
-                                    : "text-foreground hover:bg-muted"
-                            }`}
+                            className={`aui-menu__item ${idx === selectedIndex ? "bg-foreground/7" : ""}`}
                         >
                             {user.image ? (
                                 <img

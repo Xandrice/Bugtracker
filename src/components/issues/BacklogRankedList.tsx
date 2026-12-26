@@ -20,7 +20,7 @@ import {
     verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { Filter, GripVertical, Loader2, Search, X } from "lucide-react";
+import { GripVertical, Search, X } from "lucide-react";
 import { reorderBacklogIssue } from "@/app/actions";
 import { Avatar } from "@/components/ui/Avatar";
 import { Badge } from "@/components/ui/Badge";
@@ -28,6 +28,8 @@ import { Card } from "@/components/ui/Card";
 import { Select } from "@/components/ui/Select";
 import { cn } from "@/components/ui/cn";
 import { formatIssueRef } from "@/lib/issue-ids";
+import { describeDue } from "@/lib/issue-due";
+import { ProjectChip } from "@/components/projects/ProjectIcon";
 import {
     PRIORITY_META,
     TYPE_META,
@@ -37,6 +39,10 @@ import {
     normalizePriority,
     normalizeType,
 } from "@/lib/issue-tokens";
+import { Button } from "@/components/ui/Button";
+import { Spinner } from "@/components/ui/Spinner";
+import { Input } from "@/components/ui/Input";
+import { EmptyState } from "@/components/ui/Section";
 
 export type BacklogUser = {
     id: string;
@@ -51,26 +57,21 @@ export type BacklogIssue = {
     type: IssueType;
     priority: IssuePriority;
     assignees: BacklogUser[];
-    dueDate?: Date | string | null;
+    /** YYYY-MM-DD. */
+    dueDay: string | null;
+    project: { name: string; color: string } | null;
     storyPoints?: number | null;
     parentIssueRef?: string | null;
     subtaskCount?: number;
-    backlogRank: string | null;
 };
-
-function formatDue(dueDate: Date | string | null | undefined): string | null {
-    if (!dueDate) return null;
-    return new Intl.DateTimeFormat("en-US", {
-        month: "short",
-        day: "numeric",
-    }).format(new Date(dueDate));
-}
 
 function BacklogRow({
     issue,
+    today,
     interactive,
 }: {
     issue: BacklogIssue;
+    today: string;
     interactive: boolean;
 }) {
     const {
@@ -85,7 +86,7 @@ function BacklogRow({
     const issueRef = formatIssueRef(issue.publicKey, issue.id);
     const typeMeta = TYPE_META[normalizeType(issue.type)];
     const priorityMeta = PRIORITY_META[normalizePriority(issue.priority)];
-    const due = formatDue(issue.dueDate);
+    const due = describeDue(issue.dueDay, today);
 
     return (
         <div
@@ -96,7 +97,7 @@ function BacklogRow({
             }}
             className={cn(
                 "flex items-center gap-2 border-b border-border px-2 py-1.5 last:border-b-0 hover:bg-muted/40",
-                isDragging && "relative z-10 bg-surface opacity-70 ring-1 ring-primary"
+                isDragging && "relative z-10 bg-elevated shadow-pop ring-2 ring-ring"
             )}
         >
             {interactive ? (
@@ -113,11 +114,13 @@ function BacklogRow({
                 <span className="inline-block w-7 shrink-0" aria-hidden />
             )}
 
-            <Badge tone={typeMeta.tone} size="xs" className="shrink-0">
-                {typeMeta.icon} {typeMeta.label}
-            </Badge>
+            <span className="flex w-[4.5rem] shrink-0">
+                <Badge tone={typeMeta.tone} size="xs">
+                    {typeMeta.icon} {typeMeta.label}
+                </Badge>
+            </span>
             <span
-                className="inline-flex w-10 shrink-0 items-center gap-1 text-[10px] text-muted-foreground"
+                className="inline-flex w-10 shrink-0 items-center gap-1.5 text-xs text-muted-foreground"
                 title={priorityMeta.label}
             >
                 {priorityMeta.icon} {priorityMeta.short}
@@ -125,25 +128,26 @@ function BacklogRow({
 
             <Link
                 href={`/issues/${issueRef}`}
-                className="w-20 shrink-0 font-mono text-[11px] text-muted-foreground transition-colors hover:text-primary"
+                className="w-20 shrink-0 font-mono text-xs text-muted-foreground transition-colors hover:text-primary"
             >
                 {issueRef}
             </Link>
 
             <Link
                 href={`/issues/${issueRef}`}
-                className="min-w-0 flex-1 truncate text-sm font-medium text-foreground transition-colors hover:text-primary"
+                className="min-w-0 flex-1 truncate text-[13px] font-medium text-foreground transition-colors hover:text-primary"
             >
                 {issue.parentIssueRef && (
-                    <span className="mr-1.5 font-mono text-[10px] font-normal text-subtle-foreground">
+                    <span className="mr-1.5 font-mono text-xs font-normal text-subtle-foreground">
                         ↳ {issue.parentIssueRef}
                     </span>
                 )}
                 {issue.title}
+                {issue.project && <ProjectChip project={issue.project} className="ml-2 align-middle" />}
                 {(issue.subtaskCount ?? 0) > 0 && (
-                    <span className="ml-2 inline-flex items-center rounded border border-border bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground align-middle">
+                    <Badge size="xs" className="ml-2">
                         {issue.subtaskCount} subtask{issue.subtaskCount === 1 ? "" : "s"}
-                    </span>
+                    </Badge>
                 )}
             </Link>
 
@@ -160,11 +164,11 @@ function BacklogRow({
                 )}
             </div>
 
-            <span className="hidden w-10 shrink-0 text-right text-[11px] font-medium text-muted-foreground md:inline">
+            <span className="hidden w-10 shrink-0 text-right text-xs font-medium text-muted-foreground md:inline">
                 {issue.storyPoints != null ? issue.storyPoints : ""}
             </span>
-            <span className="hidden w-16 shrink-0 text-right text-[11px] text-muted-foreground md:inline">
-                {due ?? ""}
+            <span className="hidden w-16 shrink-0 text-right text-xs text-muted-foreground md:inline">
+                <span className={cn(due?.tone === "overdue" && "text-danger-ink", due?.tone === "today" && "text-warning-ink")}>{due?.label}</span>
             </span>
         </div>
     );
@@ -172,9 +176,11 @@ function BacklogRow({
 
 export function BacklogRankedList({
     issues,
+    today,
     interactive = true,
 }: {
     issues: BacklogIssue[];
+    today: string;
     interactive?: boolean;
 }) {
     const router = useRouter();
@@ -271,7 +277,7 @@ export function BacklogRankedList({
 
     const list = (
         <Card className="overflow-hidden">
-            <div className="hidden items-center gap-2 border-b border-border bg-surface-2 px-2 py-1.5 text-[10px] uppercase tracking-wider text-subtle-foreground sm:flex">
+            <div className="hidden items-center gap-2 border-b border-border px-2 py-2 text-xs text-muted-foreground sm:flex">
                 <span className="w-7 shrink-0" aria-hidden />
                 <span className="w-[4.5rem] shrink-0">Type</span>
                 <span className="w-10 shrink-0">Pri</span>
@@ -283,18 +289,17 @@ export function BacklogRankedList({
             </div>
 
             {visible.length === 0 ? (
-                <p className="px-4 py-12 text-center text-xs text-muted-foreground">
-                    {items.length === 0
-                        ? "No issues in the backlog."
-                        : "No issues match your filters."}
-                </p>
+                <EmptyState
+                    title={items.length === 0 ? "The backlog is empty" : "No issues match these filters"}
+                    description={items.length === 0 ? "Issues with the Backlog status land here, ready to be ranked." : undefined}
+                />
             ) : (
                 <SortableContext
                     items={visible.map((i) => i.id)}
                     strategy={verticalListSortingStrategy}
                 >
                     {visible.map((issue) => (
-                        <BacklogRow key={issue.id} issue={issue} interactive={interactive} />
+                        <BacklogRow key={issue.id} issue={issue} today={today} interactive={interactive} />
                     ))}
                 </SortableContext>
             )}
@@ -303,22 +308,18 @@ export function BacklogRankedList({
 
     return (
         <div className="flex flex-col gap-3">
-            <div className="flex flex-wrap items-center gap-2 rounded-md border border-border bg-surface p-2">
-                <div className="flex items-center gap-1.5 px-1.5 text-[11px] uppercase tracking-wider text-subtle-foreground">
-                    <Filter className="h-3 w-3" />
-                    Filter
-                </div>
+            <div className="flex flex-wrap items-center gap-2">
                 <div className="relative min-w-[160px] max-w-xs flex-1">
-                    <Search className="pointer-events-none absolute left-2 top-1/2 h-3 w-3 -translate-y-1/2 text-subtle-foreground" />
-                    <input
+                    <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-subtle-foreground" />
+                    <Input
                         value={search}
                         onChange={(e) => setSearch(e.target.value)}
-                        placeholder="Search…"
-                        className="h-7 w-full rounded-md border border-input bg-elevated pl-7 pr-2 text-xs transition-colors focus-ring hover:border-border-strong"
+                        aria-label="Search the backlog"
+                        placeholder="Search the backlog"
+                        className="h-8 pl-8"
                     />
                 </div>
                 <Select
-                    size="xs"
                     value={typeFilter}
                     onChange={setTypeFilter}
                     options={[{ value: "ALL", label: "Type · All" }, ...TYPE_OPTIONS]}
@@ -326,7 +327,6 @@ export function BacklogRankedList({
                     fullWidth={false}
                 />
                 <Select
-                    size="xs"
                     value={assigneeFilter}
                     onChange={setAssigneeFilter}
                     options={[
@@ -342,33 +342,34 @@ export function BacklogRankedList({
                     maxVisibleItems={5}
                 />
                 {hasFilters && (
-                    <button
+                    <Button
                         type="button"
+                        variant="ghost"
+                        size="xs"
                         onClick={() => {
                             setTypeFilter("ALL");
                             setAssigneeFilter("ALL");
                             setSearch("");
                         }}
-                        className="inline-flex h-7 items-center gap-1 rounded-md px-2 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                     >
-                        <X className="h-3 w-3" />
+                        <X />
                         Clear
-                    </button>
+                    </Button>
                 )}
-                <div className={cn("text-[11px] text-subtle-foreground", !hasFilters && "ml-auto")}>
+                <div className={cn("text-xs text-subtle-foreground", !hasFilters && "ml-auto")}>
                     {visible.length} of {items.length}
                 </div>
             </div>
 
             {pending && (
-                <p className="inline-flex items-center justify-center gap-1.5 text-center text-[11px] text-muted-foreground" aria-live="polite">
-                    <Loader2 className="h-3 w-3 animate-spin" />
+                <p className="inline-flex items-center justify-center gap-1.5 text-center text-xs text-muted-foreground" aria-live="polite">
+                    <Spinner className="h-3 w-3" />
                     Saving order…
                 </p>
             )}
 
             {interactive ? (
-                <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
+                <DndContext id="backlog" sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
                     {list}
                 </DndContext>
             ) : (

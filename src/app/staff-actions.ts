@@ -132,6 +132,7 @@ export type SavedViewFilters = {
   status?: string;
   type?: string;
   assignee?: string;
+  project?: string;
   search?: string;
   sort?: string;
   direction?: string;

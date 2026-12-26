@@ -11,7 +11,7 @@ export type IssueFields = {
   priority?: string; severity?: string; dueDate?: Date | null; storyPoints?: number | null;
   tags?: string | null; environment?: string | null; resourceName?: string | null;
   serverVersion?: string | null; reproductionSteps?: string | null; expectedBehavior?: string | null;
-  label?: string | null; assigneeIds?: string[]; discordThreadId?: string | null; discordChannelId?: string | null;
+  label?: string | null; projectId?: string | null; assigneeIds?: string[]; discordThreadId?: string | null; discordChannelId?: string | null;
 };
 const textFields = ["description", "tags", "environment", "resourceName", "serverVersion", "reproductionSteps", "expectedBehavior", "label", "discordThreadId", "discordChannelId"] as const;
 
@@ -37,6 +37,12 @@ export function validateIssueFields(input: Record<string, unknown>, create = fal
     const value = input[field];
     if (typeof value !== "string" || !(ISSUE_ENUMS[field] as readonly string[]).includes(value)) fieldErrors[field] = `Choose a valid ${field}.`;
     else data[field] = value;
+  }
+  if ("projectId" in input) {
+    const value = input.projectId;
+    if (value === "" || value === null) data.projectId = null;
+    else if (typeof value !== "string" || value.length > 100) fieldErrors.projectId = "Choose a valid project.";
+    else data.projectId = value;
   }
   for (const field of textFields) {
     if (!(field in input)) continue;

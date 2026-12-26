@@ -67,9 +67,9 @@ function InventoryItemRow({ item }: { item: StaffInventoryItem }) {
     <div className="flex items-start justify-between gap-3 border-b border-border/60 py-1.5 last:border-b-0">
       <div className="min-w-0">
         <p className="truncate text-sm text-foreground">{item.label || item.name}</p>
-        {item.label && <p className="font-mono text-[11px] text-muted-foreground">{item.name}</p>}
+        {item.label && <p className="font-mono text-xs text-muted-foreground">{item.name}</p>}
         {item.details.length > 0 && (
-          <p className="text-[11px] text-muted-foreground">{item.details.join(" · ")}</p>
+          <p className="text-xs text-muted-foreground">{item.details.join(" · ")}</p>
         )}
       </div>
       <span className="shrink-0 text-xs font-medium tabular-nums text-foreground">×{item.count}</span>
@@ -88,7 +88,7 @@ function InventorySection({
 }) {
   return (
     <div>
-      <p className="mb-2 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+      <p className="mb-2 text-xs text-muted-foreground">
         {title}
       </p>
       {containers.length === 0 ? (
@@ -96,12 +96,12 @@ function InventorySection({
       ) : (
         <div className="space-y-3">
           {containers.map((container) => (
-            <div key={container.id} className="rounded-md border border-border bg-surface-2 p-3">
+            <div key={container.id} className="rounded-md bg-foreground/4 p-3">
               <div className="mb-2 flex items-start justify-between gap-2">
                 <div>
                   <p className="text-sm font-medium text-foreground">{container.title}</p>
                   {container.subtitle && (
-                    <p className="mt-0.5 font-mono text-[11px] text-muted-foreground">
+                    <p className="mt-0.5 font-mono text-xs text-muted-foreground">
                       {container.subtitle}
                     </p>
                   )}
@@ -123,7 +123,7 @@ function InventorySection({
                 <p className="text-xs text-muted-foreground">Nothing stored.</p>
               )}
               {container.capped && (
-                <p className="mt-2 text-[11px] text-muted-foreground">
+                <p className="mt-2 text-xs text-muted-foreground">
                   Showing first {container.items.length} of {container.totalItems} items.
                 </p>
               )}
@@ -161,10 +161,9 @@ export default async function StaffPlayerDetailPage({
         <PageHeader
           title="Staff tools"
           description="Access is limited to staff roles."
-          icon={<ShieldAlert className="h-4 w-4" />}
         />
         <Card className="border-danger/30">
-          <CardBody className="text-sm text-danger">{denied.error}</CardBody>
+          <CardBody className="text-sm text-danger-ink">{denied.error}</CardBody>
         </Card>
       </PageContainer>
     );
@@ -268,7 +267,7 @@ export default async function StaffPlayerDetailPage({
   }) : [];
 
   return (
-    <PageContainer className="max-w-[1200px]">
+    <PageContainer maxWidth="1200px">
       <Link
         href="/staff-tools/players"
         className="mb-3 inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
@@ -280,7 +279,6 @@ export default async function StaffPlayerDetailPage({
       <PageHeader
         title={player.displayName}
         description={`Citizen ID ${player.identifier}`}
-        icon={<User className="h-4 w-4" />}
         actions={
           <div className="flex flex-wrap items-center gap-1.5">
             {boolBadge(player.banned, "Banned", "Not banned", "danger")}
@@ -339,8 +337,8 @@ export default async function StaffPlayerDetailPage({
                       )}
                     </div>
                   </div>
-                  <div className="rounded-md border border-border bg-surface-2 p-2">
-                    <p className="text-[10px] uppercase tracking-wider text-muted-foreground">
+                  <div className="rounded-md bg-foreground/4 p-2">
+                    <p className="text-xs text-muted-foreground">
                       Discord ID
                     </p>
                     <p className="font-mono text-xs text-foreground">{player.discordId}</p>
@@ -351,8 +349,8 @@ export default async function StaffPlayerDetailPage({
                   <p className="text-xs text-muted-foreground">
                     Discord ID found but no linked account in this dashboard.
                   </p>
-                  <div className="rounded-md border border-border bg-surface-2 p-2">
-                    <p className="text-[10px] uppercase tracking-wider text-muted-foreground">
+                  <div className="rounded-md bg-foreground/4 p-2">
+                    <p className="text-xs text-muted-foreground">
                       Discord ID
                     </p>
                     <p className="font-mono text-xs text-foreground">{player.discordId}</p>
@@ -396,13 +394,13 @@ export default async function StaffPlayerDetailPage({
           </CardHeader>
           <CardBody className="space-y-4">
             <div>
-              <p className="mb-2 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+              <p className="mb-2 text-xs text-muted-foreground">
                 Job
               </p>
               <DataList items={player.job} emptyLabel="Unemployed." />
             </div>
             <div className="border-t border-border pt-4">
-              <p className="mb-2 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+              <p className="mb-2 text-xs text-muted-foreground">
                 Gang
               </p>
               <DataList items={player.gang} emptyLabel="No gang affiliation." />
@@ -434,13 +432,13 @@ export default async function StaffPlayerDetailPage({
           <CardBody>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
               {player.skills.map((skill) => (
-                <div key={skill.name} className="rounded-md border border-border bg-surface-2 p-3">
+                <div key={skill.name} className="rounded-md bg-foreground/4 p-3">
                   <p className="text-sm font-medium text-foreground">{skill.name}</p>
                   <p className="mt-1 text-xs text-muted-foreground tabular-nums">
                     Level {skill.level ?? "?"}
                   </p>
                   {skill.xp != null && (
-                    <p className="text-[11px] text-muted-foreground tabular-nums">{skill.xp} XP</p>
+                    <p className="text-xs text-muted-foreground tabular-nums">{skill.xp} XP</p>
                   )}
                 </div>
               ))}
@@ -496,7 +494,7 @@ export default async function StaffPlayerDetailPage({
         </Card>
       )}
 
-      <details className="rounded-md border border-border bg-surface">
+      <details className="aui-card">
         <summary className="cursor-pointer px-4 py-3 text-xs font-medium text-foreground">
           Raw database row
         </summary>
@@ -521,7 +519,7 @@ export default async function StaffPlayerDetailPage({
           {player.vehicles.length > 0 ? (
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
               {player.vehicles.map((vehicle) => (
-                <div key={vehicle.key} className="rounded-md border border-border bg-surface-2 p-3">
+                <div key={vehicle.key} className="rounded-md bg-foreground/4 p-3">
                   <div className="flex items-start justify-between gap-2">
                     <div>
                       <p className="font-mono text-xs font-medium text-foreground">
@@ -538,7 +536,7 @@ export default async function StaffPlayerDetailPage({
                     )}
                   </div>
                   {vehicle.garage && (
-                    <p className="mt-2 text-[11px] text-muted-foreground">Garage: {vehicle.garage}</p>
+                    <p className="mt-2 text-xs text-muted-foreground">Garage: {vehicle.garage}</p>
                   )}
                 </div>
               ))}
@@ -622,7 +620,7 @@ export default async function StaffPlayerDetailPage({
             )}
             {player.criminal.notes && (
               <div>
-                <p className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                <p className="mb-1 text-xs text-muted-foreground">
                   Notes
                 </p>
                 <p className="whitespace-pre-wrap text-sm text-foreground">{player.criminal.notes}</p>
@@ -642,7 +640,7 @@ export default async function StaffPlayerDetailPage({
           </CardHeader>
           <CardBody className="space-y-2">
             {player.bans.map((ban, index) => (
-              <div key={index} className="rounded-md border border-border bg-surface-2 p-3">
+              <div key={index} className="rounded-md bg-foreground/4 p-3">
                 <div className="flex items-center justify-between gap-2">
                   <p className="text-sm font-medium text-foreground">
                     {ban.reason || "No reason provided"}
@@ -700,7 +698,7 @@ export default async function StaffPlayerDetailPage({
                 <Link
                   key={request.id}
                   href={`/staff-tools/compensation/${request.id}`}
-                  className="block rounded-md border border-border bg-surface-2 p-3 transition-colors hover:bg-muted"
+                  className="block rounded-md bg-foreground/4 p-3 transition-colors hover:bg-muted"
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0 flex-1">
@@ -754,7 +752,7 @@ export default async function StaffPlayerDetailPage({
             {modLogEntries.map((entry) => (
               <div
                 key={entry.id}
-                className="block rounded-md border border-border bg-surface-2 p-3 transition-colors hover:bg-muted"
+                className="block rounded-md bg-foreground/4 p-3 transition-colors hover:bg-muted"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex-1">
@@ -772,7 +770,7 @@ export default async function StaffPlayerDetailPage({
                           <Link
                             key={link.issueId}
                             href={`/issues/${link.issue.publicKey || link.issue.id}`}
-                            className="inline-flex items-center gap-1 rounded bg-primary/10 px-1.5 py-0.5 text-[10px] font-medium text-primary hover:bg-primary/20"
+                            className="inline-flex items-center gap-1 rounded bg-primary/10 px-1.5 py-0.5 text-xs font-medium text-primary hover:bg-primary/20"
                           >
                             {link.issue.publicKey || `#${link.issue.id.slice(0, 8)}`}
                           </Link>

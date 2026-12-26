@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { BarChart3, Car, ChevronRight, Coins, RefreshCcw, Shield, Users } from "lucide-react";
+import { Users, ChevronRight, RefreshCcw } from "lucide-react";
 import { auth } from "@/../auth";
 import { PageContainer, PageHeader } from "@/components/ui/PageHeader";
+import { AreaIcon } from "@/components/projects/ProjectIcon";
 import { Card, CardBody, CardHeader, CardTitle } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
-import { Button } from "@/components/ui/Button";
+import { Button, ButtonLink } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
 import {
   canRefreshStaffSchema,
@@ -18,6 +19,8 @@ import {
 import { getStaffToolsSnapshot } from "@/lib/fivem-db";
 import { discordSignInUrl } from "@/lib/auth-urls";
 import { refreshStaffSchemaAction } from "../actions";
+import { StaffToolsNav } from "@/components/staff/StaffToolsNav";
+import { StatStrip } from "@/components/ui/StatStrip";
 
 function boolLabel(value: boolean | null, trueLabel: string, falseLabel: string) {
   if (value === true) return trueLabel;
@@ -49,10 +52,9 @@ export default async function StaffPlayersPage({
         <PageHeader
           title="Staff tools"
           description="Access is limited to staff roles."
-          icon={<Shield className="h-4 w-4" />}
         />
         <Card className="border-danger/30">
-          <CardBody className="text-sm text-danger">{denied.error}</CardBody>
+          <CardBody className="text-sm text-danger-ink">{denied.error}</CardBody>
         </Card>
       </PageContainer>
     );
@@ -67,48 +69,21 @@ export default async function StaffPlayersPage({
   });
 
   return (
-    <PageContainer className="max-w-[1200px]">
-      <PageHeader
-        title="Staff tools · Players"
+    <PageContainer maxWidth="1200px">
+      <PageHeader icon={<AreaIcon icon={Users} />}
+        title="Players"
         description="Search by character name, citizenid, Discord, license, or Steam, then open a profile."
-        icon={<Users className="h-4 w-4" />}
         actions={
-          <div className="flex items-center gap-2">
-            <Link
-              href="/staff-tools/dashboard"
-              className="inline-flex h-8 items-center gap-1.5 rounded-md border border-border px-2.5 text-xs font-medium text-foreground transition-colors hover:bg-muted hover:border-border-strong"
-            >
-              <BarChart3 className="h-3.5 w-3.5" />
-              Dashboard
-            </Link>
-            {showVehiclesLink && (
-              <Link
-                href="/staff-tools/vehicles"
-                className="inline-flex h-8 items-center gap-1.5 rounded-md border border-border px-2.5 text-xs font-medium text-foreground transition-colors hover:bg-muted hover:border-border-strong"
-              >
-                <Car className="h-3.5 w-3.5" />
-                Vehicles
-              </Link>
-            )}
-            {showEconomyLink && (
-              <Link
-                href="/staff-tools/economy"
-                className="inline-flex h-8 items-center gap-1.5 rounded-md border border-border px-2.5 text-xs font-medium text-foreground transition-colors hover:bg-muted hover:border-border-strong"
-              >
-                <Coins className="h-3.5 w-3.5" />
-                Economy
-              </Link>
-            )}
-            {canRefreshSchema && (
-              <form action={refreshStaffSchemaAction}>
-                <Button type="submit" variant="outline" size="sm">
-                  <RefreshCcw className="h-3.5 w-3.5" />
-                  Refresh schema
-                </Button>
-              </form>
-            )}
-          </div>
-        }
+          canRefreshSchema && (
+            <form action={refreshStaffSchemaAction}>
+              <Button type="submit" variant="outline">
+                <RefreshCcw />
+                Refresh schema
+              </Button>
+            </form>
+          )
+        }
+        tabs={<StaffToolsNav current="players" players={true} vehicles={showVehiclesLink} economy={showEconomyLink} />}
       />
 
       {!snapshot.configured && (
@@ -132,7 +107,7 @@ export default async function StaffPlayersPage({
           <CardHeader>
             <CardTitle>Unable to load players from FiveM database</CardTitle>
           </CardHeader>
-          <CardBody className="space-y-2 text-sm text-danger">
+          <CardBody className="space-y-2 text-sm text-danger-ink">
             <p>{snapshot.connectionError}</p>
             <p className="text-muted-foreground">
               Check the database error above. Connection errors may require checking host,
@@ -144,75 +119,55 @@ export default async function StaffPlayersPage({
 
       {snapshot.configured && !snapshot.connectionError && (
         <>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <Card>
-              <CardBody className="space-y-1 py-4">
-                <p className="text-[11px] uppercase tracking-wider text-muted-foreground">
-                  Players tracked
-                </p>
-                <p className="text-2xl font-semibold tabular-nums text-foreground">
-                  {snapshot.stats.totalPlayers ?? "N/A"}
-                </p>
-              </CardBody>
-            </Card>
-            <Card>
-              <CardBody className="space-y-1 py-4">
-                <p className="text-[11px] uppercase tracking-wider text-muted-foreground">
-                  Banned players
-                </p>
-                <p className="text-2xl font-semibold tabular-nums text-foreground">
-                  {snapshot.stats.bannedPlayers ?? "N/A"}
-                </p>
-              </CardBody>
-            </Card>
-          </div>
+          <StatStrip
+            items={[
+              { label: "Players tracked", value: snapshot.stats.totalPlayers ?? "N/A" },
+              { label: "Banned players", value: snapshot.stats.bannedPlayers ?? "N/A" },
+            ]}
+          />
 
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between">
-              <CardTitle className="flex items-center gap-2 text-sm">
-                <Users className="h-4 w-4 text-primary" />
-                Player management
-              </CardTitle>
+            <CardHeader className="flex-wrap">
+              <CardTitle>Players</CardTitle>
               <form className="flex items-center gap-2" action="/staff-tools/players" method="get">
                 <Input
                   name="playerQ"
                   defaultValue={playerQ}
                   placeholder="Name, citizenid, Discord, license, or Steam"
-                  className="h-8 w-64 text-xs"
+                  className="h-8 w-64"
                 />
                 <Button size="sm" variant="outline" type="submit">
                   Search
                 </Button>
                 {playerQ && (
-                  <Link
+                  <ButtonLink
                     href="/staff-tools/players"
-                    className="inline-flex h-8 items-center rounded-md border border-border px-2.5 text-xs font-medium text-muted-foreground hover:bg-muted"
+                    variant="outline"
                   >
                     Clear
-                  </Link>
+                  </ButtonLink>
                 )}
               </form>
             </CardHeader>
             <CardBody className="p-0">
               <div className="overflow-x-auto">
-                <table className="w-full text-left text-sm">
-                  <thead className="border-b border-border bg-surface-2 text-[10px] uppercase tracking-wider text-subtle-foreground">
+                <table className="aui-table">
+                  <thead>
                     <tr>
-                      <th className="px-4 py-2">Player</th>
-                      <th className="px-4 py-2">Character name</th>
-                      <th className="px-4 py-2">Citizen ID</th>
-                      <th className="px-4 py-2">Job</th>
-                      <th className="px-4 py-2">Status</th>
-                      <th className="px-4 py-2 text-right">Profile</th>
+                      <th>Player</th>
+                      <th>Character name</th>
+                      <th>Citizen ID</th>
+                      <th>Job</th>
+                      <th>Status</th>
+                      <th className="text-right">Profile</th>
                     </tr>
                   </thead>
                   <tbody>
                     {snapshot.players.map((player) => (
                       <tr
                         key={player.identifier}
-                        className="border-b border-border transition-colors hover:bg-muted/40"
                       >
-                        <td className="px-4 py-3">
+                        <td>
                           <Link
                             href={`/staff-tools/players/${encodeURIComponent(player.identifier)}`}
                             className="font-medium text-foreground hover:text-primary"
@@ -220,18 +175,18 @@ export default async function StaffPlayersPage({
                             {player.displayName}
                           </Link>
                         </td>
-                        <td className="px-4 py-3 text-foreground">
+                        <td className="text-foreground">
                           {player.characterName || (
                             <span className="text-xs text-muted-foreground">Unknown character</span>
                           )}
                         </td>
-                        <td className="px-4 py-3 font-mono text-xs text-muted-foreground">
+                        <td className="font-mono text-muted-foreground">
                           {player.identifier}
                         </td>
-                        <td className="px-4 py-3 text-xs text-muted-foreground">
+                        <td className="text-muted-foreground">
                           {player.jobLabel || "Unemployed"}
                         </td>
-                        <td className="px-4 py-3">
+                        <td>
                           {player.banned != null ? (
                             <Badge tone={player.banned ? "danger" : "neutral"}>
                               {boolLabel(player.banned, "Banned", "Active")}
@@ -240,14 +195,14 @@ export default async function StaffPlayersPage({
                             <span className="text-xs text-muted-foreground">—</span>
                           )}
                         </td>
-                        <td className="px-4 py-3 text-right">
-                          <Link
+                        <td className="text-right">
+                          <ButtonLink
                             href={`/staff-tools/players/${encodeURIComponent(player.identifier)}`}
-                            className="inline-flex h-7 items-center gap-1 rounded-md border border-border px-2 text-xs font-medium text-foreground transition-colors hover:bg-muted hover:border-border-strong"
+                            variant="outline" size="xs"
                           >
                             View profile
-                            <ChevronRight className="h-3.5 w-3.5" />
-                          </Link>
+                            <ChevronRight />
+                          </ButtonLink>
                         </td>
                       </tr>
                     ))}

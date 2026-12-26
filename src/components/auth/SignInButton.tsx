@@ -1,6 +1,6 @@
 import { UserCircle } from "lucide-react";
 import { signInWithDiscord } from "@/app/auth-actions";
-import { cn } from "@/components/ui/cn";
+import { Button } from "@/components/ui/Button";
 
 type SignInButtonProps = {
     callbackUrl?: string;
@@ -17,16 +17,10 @@ export function SignInButton({
 
     return (
         <form action={action}>
-            <button
-                type="submit"
-                className={cn(
-                    "inline-flex items-center gap-1.5 rounded-md border border-border px-2 h-7 text-xs font-medium text-foreground hover:bg-muted transition-colors",
-                    className
-                )}
-            >
-                <UserCircle className="h-3.5 w-3.5" />
+            <Button type="submit" variant="outline" className={className}>
+                <UserCircle />
                 {label}
-            </button>
+            </Button>
         </form>
     );
 }

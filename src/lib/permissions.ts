@@ -201,6 +201,11 @@ export function canManageRoadmap(context: PermissionContext | null): boolean {
   return hasRole(context, new Set<ProjectRole>(["Owner", "Admin", "Developer"]));
 }
 
+/** Create, edit and archive projects. Moving an issue between projects only needs canEditIssues. */
+export function canManageProjects(context: PermissionContext | null): boolean {
+  return canManageRoadmap(context);
+}
+
 export function canManageMembers(context: PermissionContext | null): boolean {
   return hasRole(context, MANAGE_ROLES);
 }

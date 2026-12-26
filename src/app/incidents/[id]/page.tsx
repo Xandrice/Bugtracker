@@ -7,6 +7,7 @@ import { MarkdownContent } from "@/components/ui/MarkdownContent";
 import { canManageIncidents, getPermissionContext } from "@/lib/permissions";
 import { updateIncidentStatus } from "@/app/staff-actions";
 import { Button } from "@/components/ui/Button";
+import { enumLabel } from "@/lib/enum-label";
 
 export default async function IncidentDetailPage({
   params,
@@ -25,15 +26,15 @@ export default async function IncidentDetailPage({
   if (!incident) notFound();
 
   return (
-    <PageContainer className="max-w-3xl">
-      <PageHeader title={incident.title} description={`Status: ${incident.status}`} />
+    <PageContainer maxWidth="48rem">
+      <PageHeader title={incident.title} description={`Status: ${enumLabel(incident.status)}`} />
       <Card>
         <CardBody className="space-y-3">
           {incident.description && (
             <MarkdownContent content={incident.description} />
           )}
           <p className="text-xs text-muted-foreground">
-            Reported by {incident.reporter?.name || "Staff"} · Severity {incident.severity}
+            Reported by {incident.reporter?.name || "Staff"} · Severity {enumLabel(incident.severity)}
           </p>
           {canManage && (
             <div className="flex flex-wrap gap-2">

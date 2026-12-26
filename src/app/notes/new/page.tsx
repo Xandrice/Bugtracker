@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, Save, Loader2 } from "lucide-react";
+import { ArrowLeft, Save } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { useFormStatus } from "react-dom";
@@ -10,14 +10,14 @@ import { NOTE_THREAD_CATEGORIES } from "@/lib/note-categories";
 import { PageContainer } from "@/components/ui/PageHeader";
 import { Card, CardBody, CardFooter, CardHeader, CardTitle } from "@/components/ui/Card";
 import { FieldRow, Input } from "@/components/ui/Input";
-import { Button } from "@/components/ui/Button";
+import { Button, ButtonLink } from "@/components/ui/Button";
 import { Select } from "@/components/ui/Select";
 
 function SubmitButton() {
     const { pending } = useFormStatus();
     return (
-        <Button type="submit" variant="primary" size="md" disabled={pending}>
-            {pending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
+        <Button type="submit" variant="primary" size="md" loading={pending}>
+            <Save />
             {pending ? "Creating…" : "Create thread"}
         </Button>
     );
@@ -27,7 +27,7 @@ export default function NewNotePage() {
     const [category, setCategory] = useState<string>("GENERAL");
 
     return (
-        <PageContainer className="max-w-3xl">
+        <PageContainer maxWidth="48rem">
             <Link
                 href="/notes"
                 className="inline-flex w-fit items-center gap-1.5 text-xs text-muted-foreground transition-colors hover:text-foreground"
@@ -80,12 +80,12 @@ export default function NewNotePage() {
                         </FieldRow>
                     </CardBody>
                     <CardFooter>
-                        <Link
+                        <ButtonLink
                             href="/notes"
-                            className="inline-flex items-center justify-center rounded-md border border-border bg-transparent px-3 h-9 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                            variant="outline"
                         >
                             Cancel
-                        </Link>
+                        </ButtonLink>
                         <SubmitButton />
                     </CardFooter>
                 </Card>

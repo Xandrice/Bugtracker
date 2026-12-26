@@ -9,20 +9,6 @@ import { Badge } from "@/components/ui/Badge";
 // ---- Backwards-compat re-exports for any page still importing these ----
 export type { IssueStatus, IssuePriority, IssueType, IssueSeverity } from "@/lib/issue-tokens";
 
-export const statusStyles: Record<IssueStatus, string> = {
-    BACKLOG: "bg-[color:rgb(149_125_255_/_0.12)] text-[color:rgb(149_125_255)] border-[color:rgb(149_125_255_/_0.3)]",
-    OPEN: "bg-info/12 text-info border-info/30",
-    IN_PROGRESS: "bg-warning/12 text-warning border-warning/30",
-    REVIEW: "bg-primary/12 text-primary border-primary/30",
-    DONE: "bg-success/12 text-success border-success/30",
-};
-
-export const typeStyles: Record<IssueType, string> = {
-    BUG: "bg-danger/12 text-danger border-danger/30",
-    FEATURE: "bg-info/12 text-info border-info/30",
-    TASK: "bg-muted text-muted-foreground border-border",
-};
-
 export const priorityLabels: Record<IssuePriority, string> = {
     URGENT: "P0 · Urgent",
     HIGH: "P1 · High",

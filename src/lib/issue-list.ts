@@ -2,12 +2,13 @@ import { Prisma } from "@prisma/client";
 import { db } from "./db";
 import { parseIssueListState, type IssueListParams, type IssueListScope, type IssueListState } from "./issue-list-state";
 import { pgTable } from "./pg-schema";
+import { NO_PROJECT } from "./projects";
 import type { IssueAssigneeUser } from "./issue-assignees";
 
 export type IssueListRow = {
   id: string; publicKey: string | null; title: string; status: string; type: string; priority: string; severity: string;
   assignees: IssueAssigneeUser[]; dueDate: Date | null; updatedAt: Date;
-  resourceName: string | null; storyPoints: number | null; parentIssueId: string | null;
+  resourceName: string | null; storyPoints: number | null; parentIssueId: string | null; projectId: string | null;
   matches: boolean; childCount: number;
 };
 export type IssueGroup = { parent: IssueListRow; children: IssueListRow[]; expanded: boolean };
@@ -26,6 +27,8 @@ export function issueMatchSql(state: IssueListState, scope: IssueListScope, user
   else if (state.status !== "ALL") filters.push(Prisma.sql`${col("status")} = ${state.status}`);
   if (state.priority && state.priority !== "ALL") filters.push(Prisma.sql`${col("priority")} = ${state.priority}`);
   if (state.type !== "ALL") filters.push(Prisma.sql`${col("type")} = ${state.type}`);
+  if (state.project === NO_PROJECT) filters.push(Prisma.sql`${col("projectId")} IS NULL`);
+  else if (state.project !== "ALL") filters.push(Prisma.sql`${col("projectId")} = ${state.project}`);
   if (state.assignee === "UNASSIGNED") filters.push(unassigned);
   else if (state.assignee !== "ALL") filters.push(assigned(state.assignee));
   if (state.q) {
@@ -44,7 +47,7 @@ function orderSql(state: IssueListState) {
 }
 const columns = Prisma.sql`i.id, i."publicKey", i.title, i.status, i.type, i.priority, i.severity,
   COALESCE((SELECT jsonb_agg(jsonb_build_object('id', u.id, 'name', u.name, 'image', u.image) ORDER BY a."userId") FROM ${pgTable("IssueAssignee")} a JOIN ${pgTable("User")} u ON u.id = a."userId" WHERE a."issueId" = i.id), '[]'::jsonb) AS assignees,
-  i."dueDate", i."updatedAt", i."resourceName", i."storyPoints", i."parentIssueId"`;
+  i."dueDate", i."updatedAt", i."resourceName", i."storyPoints", i."parentIssueId", i."projectId"`;
 
 export async function getIssueChildren(parentId: string, state: IssueListState, scope: IssueListScope, userId: string | null, offset = 0, client: Prisma.TransactionClient = db): Promise<IssueListRow[]> {
   return client.$queryRaw<IssueListRow[]>(Prisma.sql`SELECT ${columns}, TRUE AS matches, 0::int AS "childCount" FROM ${pgTable("Issue")} i WHERE i."parentIssueId" = ${parentId} AND ${issueMatchSql(state, scope, userId, "i")} ORDER BY ${orderSql(state)} LIMIT 50 OFFSET ${offset}`);

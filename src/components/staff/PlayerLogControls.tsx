@@ -3,7 +3,7 @@
 import { useState, useSyncExternalStore, useTransition, type FormEvent } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { Button } from "@/components/ui/Button";
-import { Input, Label } from "@/components/ui/Input";
+import { Input, Label, NativeSelect } from "@/components/ui/Input";
 import { LOG_RANGES, localLogDateInput, localLogDateToUtc, readLogParam, resolvePlayerLogRange, type PlayerLogParams } from "@/lib/player-logs";
 
 const subscribe = () => () => {};
@@ -46,9 +46,9 @@ export function PlayerLogControls({ params }: { params: PlayerLogParams }) {
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <div className="space-y-1">
           <Label htmlFor="log-range">Time range</Label>
-          <select id="log-range" className={selectClass} value={range} onChange={(event) => setRange(event.target.value)}>
+          <NativeSelect id="log-range" className={selectClass} value={range} onChange={(event) => setRange(event.target.value)}>
             {LOG_RANGES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-          </select>
+          </NativeSelect>
         </div>
         {range === "duration" && <div className="space-y-1">
           <Label htmlFor="log-duration">Look back</Label>
@@ -61,9 +61,9 @@ export function PlayerLogControls({ params }: { params: PlayerLogParams }) {
         </div>)}
         <div className="space-y-1">
           <Label htmlFor="log-limit">Result limit</Label>
-          <select id="log-limit" name="limit" className={selectClass} defaultValue={readLogParam(params.limit) || "200"}>
+          <NativeSelect id="log-limit" name="limit" className={selectClass} defaultValue={readLogParam(params.limit) || "200"}>
             <option value="200">200</option><option value="500">500</option><option value="1000">1,000</option>
-          </select>
+          </NativeSelect>
         </div>
       </div>
       <p className="text-xs text-muted-foreground">Times are shown in {timezone}. Custom durations support seconds (s), minutes (m), hours (h), and days (d).</p>
@@ -72,7 +72,7 @@ export function PlayerLogControls({ params }: { params: PlayerLogParams }) {
         <Button type="button" variant="outline" disabled={pending} onClick={() => startTransition(() => router.refresh())}>Refresh</Button>
         {pending && <span role="status" className="text-sm text-muted-foreground">Loading logs…</span>}
       </div>
-      {error && <p role="alert" className="text-sm text-danger">{error}</p>}
+      {error && <p role="alert" className="text-sm text-danger-ink">{error}</p>}
     </form>
   );
 }
@@ -89,7 +89,7 @@ export function PlayerLogResults({ entries, start, end, limit }: {
     <p className="text-xs text-muted-foreground">{entries.length} entries · {time(start)} – {time(end)} · newest first</p>
     {entries.length >= limit && <p className="text-sm text-muted-foreground">Result limit reached. Narrow the time range or increase the limit to see more.</p>}
     {entries.length === 0 ? <p className="py-6 text-center text-sm text-muted-foreground">No logs matched this player in the selected time range.</p> :
-      <div className="space-y-2">{entries.map((entry, index) => <details key={`${entry._time}-${index}`} className="rounded-md border border-border bg-surface-2">
+      <div className="space-y-2">{entries.map((entry, index) => <details key={`${entry._time}-${index}`} className="rounded-md bg-foreground/4">
         <summary className="cursor-pointer p-3 focus-ring">
           <span className="text-xs text-muted-foreground">{time(entry._time)} · {entry.resource || "Unknown resource"}</span>
           <span className="mt-1 block break-words text-xs font-medium text-primary">{entry.event || "Event"}</span>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Pencil, Trash2, X, Loader2, Check } from "lucide-react";
+import { Pencil, Trash2, X, Lock, Check } from "lucide-react";
 import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
 import { Textarea } from "@/components/ui/Input";
@@ -10,6 +10,7 @@ import { updateIssueComment, deleteIssueComment } from "@/app/actions";
 import { retryDiscordComment } from "@/app/issues/discord-actions";
 import { discordCommentDisplay, discordMessageUrl } from "@/lib/discord-format";
 import { useRouter } from "next/navigation";
+import { Badge } from "@/components/ui/Badge";
 
 export type IssueCommentItem = {
     id: string;
@@ -60,36 +61,30 @@ export function IssueCommentCard({
     return (
         <div className="flex gap-3">
             <Avatar src={note.author.image} name={note.author.name} size="md" />
-            <div className="min-w-0 flex-1 rounded-md border border-border bg-surface">
-                <div className="flex items-center justify-between gap-2 border-b border-border px-3 py-1.5">
+            <div className="min-w-0 flex-1 aui-card">
+                <div className="flex min-h-9 items-center justify-between gap-2 pl-3 pr-1.5 pt-1">
                     <div className="flex items-center gap-2 min-w-0">
-                        <span className="text-xs font-semibold text-foreground truncate">
+                        <span className="truncate text-[13px] font-medium text-foreground">
                             {note.author.name || "Unknown"}
                         </span>
                         {isDiscord && (
-                            <span className="rounded border border-info/30 bg-info/10 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-info">
-                                via Discord
-                            </span>
+                            <Badge size="xs">via Discord</Badge>
                         )}
-                        {note.internal && <span className="text-[10px] text-muted-foreground">🔒 Internal</span>}
-                        {isDiscord && note.discordMessageId && note.discordThreadId && <a href={discordMessageUrl(note.discordThreadId, note.discordMessageId, note.discordGuildId, note.content)} target="_blank" rel="noopener noreferrer" className="text-[10px] text-primary underline">Open in Discord</a>}
+                        {note.internal && <Badge size="xs" tone="warning"><Lock />Internal</Badge>}
+                        {isDiscord && note.discordMessageId && note.discordThreadId && <a href={discordMessageUrl(note.discordThreadId, note.discordMessageId, note.discordGuildId, note.content)} target="_blank" rel="noopener noreferrer" className="text-xs text-primary underline">Open in Discord</a>}
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
                         <span
-                            className="text-[11px] text-muted-foreground"
+                            className="text-xs text-muted-foreground"
                             title={note.createdAt}
                         >
                             {formatDate(note.createdAt)}
                         </span>
                         {!editing && canEdit && (
-                            <button
-                                type="button"
-                                onClick={() => { setContent(note.content); setError(""); setEditing(true); }}
-                                className="text-subtle-foreground transition-colors hover:text-foreground"
-                                title="Edit comment"
-                            >
-                                <Pencil className="h-3 w-3" />
-                            </button>
+                            <Button type="button" variant="ghost" size="icon-xs" title="Edit comment" aria-label="Edit comment"
+                                onClick={() => { setContent(note.content); setError(""); setEditing(true); }}>
+                                <Pencil />
+                            </Button>
                         )}
                         {!editing && canDelete && (
                             <form
@@ -113,18 +108,9 @@ export function IssueCommentCard({
                             >
                                 <input type="hidden" name="noteId" value={note.id} />
                                 <input type="hidden" name="issueId" value={issueId} />
-                                <button
-                                    type="submit"
-                                    disabled={deleting}
-                                    className="text-subtle-foreground transition-colors hover:text-danger disabled:opacity-50"
-                                    title="Delete comment"
-                                >
-                                    {deleting ? (
-                                        <Loader2 className="h-3 w-3 animate-spin" />
-                                    ) : (
-                                        <Trash2 className="h-3 w-3" />
-                                    )}
-                                </button>
+                                <Button type="submit" variant="ghost" size="icon-xs" loading={deleting} title="Delete comment" aria-label="Delete comment">
+                                    <Trash2 />
+                                </Button>
                             </form>
                         )}
                     </div>
@@ -166,29 +152,26 @@ export function IssueCommentCard({
                                 }}
                                 disabled={saving}
                             >
-                                <X className="h-3 w-3" />
+                                <X />
                                 Cancel
                             </Button>
                             <Button
                                 type="submit"
                                 size="xs"
                                 variant="primary"
-                                disabled={saving || !content.trim() || content === note.content}
+                                loading={saving}
+                                disabled={!content.trim() || content === note.content}
                             >
-                                {saving ? (
-                                    <Loader2 className="h-3 w-3 animate-spin" />
-                                ) : (
-                                    <Check className="h-3 w-3" />
-                                )}
+                                <Check />
                                 Save
                             </Button>
                         </div>
                     </form>
                 ) : (
-                    <MarkdownContent content={isDiscord ? discordCommentDisplay(note.content) : note.content} className="px-3 py-2" />
+                    <MarkdownContent content={isDiscord ? discordCommentDisplay(note.content) : note.content} className="px-3 pb-3 pt-0.5" />
                 )}
-                {error && <p role="alert" className="px-3 pb-2 text-xs text-danger">{error}</p>}
-                {note.discordSyncStatus === "FAILED" && <div className="flex items-center gap-2 px-3 pb-2 text-xs text-warning"><span>Not sent to Discord</span>{canManage && <Button size="xs" disabled={retrying} onClick={async () => { setRetrying(true); setError(""); try { await retryDiscordComment(note.id); router.refresh(); } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not retry."); } finally { setRetrying(false); } }}>Retry</Button>}</div>}
+                {error && <p role="alert" className="px-3 pb-2 text-xs text-danger-ink">{error}</p>}
+                {note.discordSyncStatus === "FAILED" && <div className="flex items-center gap-2 px-3 pb-2 text-xs text-warning-ink"><span>Not sent to Discord</span>{canManage && <Button size="xs" disabled={retrying} onClick={async () => { setRetrying(true); setError(""); try { await retryDiscordComment(note.id); router.refresh(); } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not retry."); } finally { setRetrying(false); } }}>Retry</Button>}</div>}
                 {(note.discordSyncStatus === "PENDING" || note.discordSyncStatus === "SENDING") && <p role="status" className="px-3 pb-2 text-xs text-muted-foreground">Sending to Discord…</p>}
             </div>
         </div>

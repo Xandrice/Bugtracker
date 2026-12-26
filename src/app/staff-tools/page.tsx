@@ -1,5 +1,4 @@
 import { redirect } from "next/navigation";
-import { Shield } from "lucide-react";
 import { auth } from "@/../auth";
 import { Card, CardBody } from "@/components/ui/Card";
 import { PageContainer, PageHeader } from "@/components/ui/PageHeader";
@@ -23,10 +22,9 @@ export default async function StaffToolsIndexPage() {
       <PageHeader
         title="Staff tools"
         description="Access is limited by your staff permissions."
-        icon={<Shield className="h-4 w-4" />}
       />
       <Card className="border-danger/30">
-        <CardBody className="text-sm text-danger">
+        <CardBody className="text-sm text-danger-ink">
           You do not have permission to access any staff tools.
         </CardBody>
       </Card>

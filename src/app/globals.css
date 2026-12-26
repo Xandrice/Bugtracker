@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "../styles/affectui.css" layer(components);
 @plugin "@tailwindcss/typography";
 
 @theme inline {
@@ -8,6 +9,8 @@
   --color-surface-2: var(--surface-2);
   --color-card: var(--surface);
   --color-elevated: var(--elevated);
+  --color-sidebar: var(--sidebar);
+  --color-well: var(--well);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
   --color-muted: var(--muted);
@@ -27,78 +30,142 @@
   --color-danger-foreground: var(--danger-foreground);
   --color-info: var(--info);
   --color-info-foreground: var(--info-foreground);
+  --color-purple: var(--purple);
+  /* Readable text on a soft tint of the same tone (see styles/affectui.css). */
+  --color-success-ink: var(--success-ink);
+  --color-warning-ink: var(--warning-ink);
+  --color-danger-ink: var(--danger-ink);
+  --color-info-ink: var(--info-ink);
+  --color-primary-ink: var(--primary-ink);
+  --color-purple-ink: var(--purple-ink);
 
-  --radius-sm: 4px;
-  --radius-md: 6px;
-  --radius-lg: 8px;
+  /* One nested scale: marks 5, controls 7, surfaces 10. */
+  --radius-sm: 5px;
+  --radius-md: 7px;
+  --radius-lg: 10px;
 
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
 
-/* ---------- Light theme (dim, not stark white) ---------- */
+/* ---------- Light theme (neutral greys, not stark white) ---------- */
 :root {
   color-scheme: light;
 
-  --background: #e6e8ec;
-  --surface: #f1f2f5;
-  --surface-2: #e9ebef;
-  --elevated: #fafbfc;
+  --background: #f0f0ee;
+  --surface: #f7f7f6;
+  --surface-2: #efefed;
+  --elevated: #fdfdfc;
+  /* The sidebar, and the trough behind board cards. */
+  --sidebar: #e7e7e5;
+  --well: #e8e8e6;
 
-  --foreground: #1b1d22;
-  --muted-foreground: #5b6271;
-  --subtle-foreground: #7a8190;
+  --foreground: #1d1d1c;
+  --muted-foreground: #5d5d5a;
+  --subtle-foreground: #636360;
 
-  --muted: #dde0e6;
-  --border: #cbd0d8;
-  --border-strong: #b1b8c2;
-  --input: #d6dae1;
-  --ring: #2563eb;
+  --muted: #e2e2df;
+  --border: #d8d8d4;
+  --border-strong: #b8b8b3;
+  --input: #dcdcd8;
+  --ring: #5a63d0;
 
-  /* Single restrained accent: blue */
-  --primary: #2563eb;
+  /* Single restrained accent: periwinkle */
+  --primary: #5058c4;
   --primary-foreground: #ffffff;
 
-  --success: #15a972;
+  --success: #1f9d63;
   --success-foreground: #ffffff;
   --warning: #c2841a;
   --warning-foreground: #ffffff;
   --danger: #d6443c;
   --danger-foreground: #ffffff;
-  --info: #0891b2;
+  --info: #1d86b8;
   --info-foreground: #ffffff;
+  --purple: #8a4fcf;
+
+  /* Chart series, in fixed order. Checked for colour-blind separation on --surface. */
+  --chart-1: #257de0;
+  --chart-2: #f47230;
+  --chart-3: #00b894;
+
+  /* Tone text, darkened towards the ink so it passes 4.5:1 on its own tint. */
+  --success-ink: color-mix(in oklab, var(--success) 58%, var(--foreground));
+  --warning-ink: color-mix(in oklab, var(--warning) 58%, var(--foreground));
+  --danger-ink: color-mix(in oklab, var(--danger) 74%, var(--foreground));
+  --info-ink: color-mix(in oklab, var(--info) 62%, var(--foreground));
+  --primary-ink: color-mix(in oklab, var(--primary) 82%, var(--foreground));
+  --purple-ink: color-mix(in oklab, var(--purple) 80%, var(--foreground));
+
+  /* AffectUI tokens, fed from the palette above. They follow .dark by themselves. */
+  --aui-font: var(--font-geist-sans), system-ui, sans-serif;
+  --aui-font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --aui-radius: 7px;
+  --aui-radius-sm: 5px;
+  --aui-radius-lg: 10px;
+  --aui-ink: var(--foreground);
+  --aui-muted: var(--muted-foreground);
+  --aui-placeholder: var(--subtle-foreground);
+  --aui-surface: var(--surface);
+  --aui-field: var(--elevated);
+  --aui-subtle: var(--muted);
+  --aui-overlay: var(--elevated);
+  --aui-border: var(--border);
+  --aui-border-strong: var(--border-strong);
+  --aui-primary: var(--primary);
+  --aui-on-primary: var(--primary-foreground);
+  --aui-focus: var(--ring);
+  --aui-danger: var(--danger);
+  --aui-warning: var(--warning);
+  --aui-success: var(--success);
+  --aui-info: var(--info);
+  --aui-shadow-control: 0 1px 2px rgb(0 0 0 / 0.05);
+  --aui-shadow-popover: 0 12px 32px -8px rgb(0 0 0 / 0.22), 0 2px 6px rgb(0 0 0 / 0.06);
+  --aui-shadow-dialog: 0 24px 64px -16px rgb(0 0 0 / 0.32), 0 4px 12px rgb(0 0 0 / 0.08);
+  --aui-ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* ---------- Dark theme (deep, dim, low contrast chrome) ---------- */
+/* ---------- Dark theme (neutral charcoal, quiet chrome) ---------- */
 .dark {
   color-scheme: dark;
 
-  --background: #0d0e10;
-  --surface: #14161a;
-  --surface-2: #181a1f;
-  --elevated: #1d2026;
+  --background: #1b1b1b;
+  --surface: #1f1f1f;
+  --surface-2: #232323;
+  --elevated: #262626;
+  --sidebar: #151515;
+  --well: #171717;
 
-  --foreground: #ececef;
-  --muted-foreground: #9aa0ac;
-  --subtle-foreground: #6b7280;
+  --foreground: #ededeb;
+  --muted-foreground: #a3a3a0;
+  --subtle-foreground: #949491;
 
-  --muted: #1a1d22;
-  --border: #24272d;
-  --border-strong: #353941;
-  --input: #1d2026;
-  --ring: #60a5fa;
+  --muted: #282828;
+  --border: #2c2c2b;
+  --border-strong: #434341;
+  --input: #262626;
+  --ring: #949beb;
 
-  --primary: #60a5fa;
-  --primary-foreground: #06122a;
+  --primary: #949beb;
+  --primary-foreground: #14152b;
 
-  --success: #34d399;
+  --success: #56c08d;
   --success-foreground: #052e1a;
-  --warning: #f5b545;
+  --warning: #dfa43c;
   --warning-foreground: #2a1a02;
-  --danger: #f47373;
+  --danger: #ec7a70;
   --danger-foreground: #2a0808;
-  --info: #22d3ee;
+  --info: #5fb0e8;
   --info-foreground: #042029;
+  --purple: #bd8cf0;
+
+  --chart-1: #338ced;
+  --chart-2: #e76624;
+  --chart-3: #00a888;
+
+  --aui-shadow-control: 0 1px 2px rgb(0 0 0 / 0.35);
+  --aui-shadow-popover: 0 12px 32px -8px rgb(0 0 0 / 0.6), 0 2px 6px rgb(0 0 0 / 0.3);
+  --aui-shadow-dialog: 0 24px 64px -16px rgb(0 0 0 / 0.75), 0 4px 12px rgb(0 0 0 / 0.4);
 }
 
 html {
@@ -108,26 +175,22 @@ html {
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: var(--font-sans), system-ui, sans-serif;
+  font-family: var(--aui-font);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
 
-/* Unified native form control theming so the system popups don't pop with
-   wildly different colors on Windows/Linux. We still recommend the Select
-   primitive in src/components/ui/Select.tsx for app-controlled dropdowns. */
-select, input, textarea, button {
-  font-family: inherit;
-}
-
-select {
-  background-color: var(--input);
-  color: var(--foreground);
-}
-
-select option {
-  background-color: var(--surface);
-  color: var(--foreground);
+/* Native controls inherit the app font and theme their own popup, so a plain
+   <select> does not flash white on Windows/Linux. Prefer the primitives in
+   src/components/ui. Layered, so utilities can still override it. */
+@layer base {
+  select, input, textarea, button {
+    font-family: inherit;
+  }
+  select option {
+    background-color: var(--elevated);
+    color: var(--foreground);
+  }
 }
 
 /* Scrollbar polish (Webkit + Firefox) */
@@ -154,25 +217,18 @@ select option {
   border: 2px solid transparent;
 }
 
-/* Focus ring helper used by primitives */
-.focus-ring {
-  outline: none;
-}
-.focus-ring:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 1px;
-}
+@layer components {
+  /* Focus ring helper used by primitives */
+  .focus-ring {
+    outline: none;
+  }
+  .focus-ring:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
 
-/* Subtle elevation for floating panels */
-.shadow-pop {
-  box-shadow:
-    0 1px 0 rgb(0 0 0 / 0.04),
-    0 10px 30px -12px rgb(0 0 0 / 0.45),
-    0 4px 12px -4px rgb(0 0 0 / 0.25);
-}
-
-/* Header glass blur */
-.chrome-blur {
-  backdrop-filter: saturate(150%) blur(8px);
-  -webkit-backdrop-filter: saturate(150%) blur(8px);
+  /* Elevation is reserved for things that float above the page. */
+  .shadow-pop {
+    box-shadow: var(--aui-shadow-popover);
+  }
 }

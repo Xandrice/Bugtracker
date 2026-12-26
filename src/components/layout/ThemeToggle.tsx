@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Moon, Sun } from "lucide-react";
 import { useTheme } from "next-themes";
+import { Button } from "@/components/ui/Button";
 
 export function ThemeToggle() {
     const { resolvedTheme, setTheme } = useTheme();
@@ -12,10 +13,11 @@ export function ThemeToggle() {
     const isDark = mounted && resolvedTheme === "dark";
 
     return (
-        <button
+        <Button
             type="button"
+            variant="ghost"
+            size="icon"
             onClick={() => setTheme(isDark ? "light" : "dark")}
-            className="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
             aria-label="Toggle theme"
         >
             {!mounted ? (
@@ -25,6 +27,6 @@ export function ThemeToggle() {
             ) : (
                 <Moon className="h-3.5 w-3.5" />
             )}
-        </button>
+        </Button>
     );
 }

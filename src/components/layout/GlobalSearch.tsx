@@ -1,9 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useState, useTransition } from "react";
-import { Loader2, Search, X } from "lucide-react";
+import { Search, X } from "lucide-react";
 import Link from "next/link";
 import { globalSearch } from "@/app/staff-actions";
+import { Button } from "@/components/ui/Button";
+import { Dialog } from "@/components/ui/Dialog";
+import { Spinner } from "@/components/ui/Spinner";
 
 type SearchResults = Awaited<ReturnType<typeof globalSearch>>;
 
@@ -26,7 +29,6 @@ export function GlobalSearchDialog() {
         e.preventDefault();
         setOpen((prev) => !prev);
       }
-      if (e.key === "Escape") setOpen(false);
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
@@ -48,43 +50,33 @@ export function GlobalSearchDialog() {
   if (!open) return null;
 
   return (
-    <div
-      className="fixed inset-0 z-[100] flex items-start justify-center bg-black/50 p-4 pt-[12vh]"
-      onClick={() => setOpen(false)}
-    >
-      <div
-        className="w-full max-w-xl overflow-hidden rounded-lg border border-border bg-elevated shadow-pop"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="flex items-center gap-2 border-b border-border px-3 py-2">
-          <Search className="h-4 w-4 text-muted-foreground" />
+    <Dialog title="Search" hideHeader onClose={() => setOpen(false)} className="max-w-xl">
+        <div className="flex h-12 items-center gap-2.5 border-b border-border pl-4 pr-2.5">
+          <Search aria-hidden="true" className="h-4 w-4 text-muted-foreground" />
           <input
             autoFocus
+            aria-label="Search issues, docs, members and the mod log"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search issues, docs, members, mod log…"
             className="flex-1 bg-transparent text-sm outline-none placeholder:text-subtle-foreground"
           />
-          {isPending && <Loader2 className="h-4 w-4 animate-spin text-primary" />}
-          <button
-            type="button"
-            onClick={() => setOpen(false)}
-            className="text-muted-foreground hover:text-foreground"
-          >
-            <X className="h-4 w-4" />
-          </button>
+          {isPending && <Spinner className="text-muted-foreground" />}
+          <Button type="button" variant="ghost" size="icon-xs" aria-label="Close search" onClick={() => setOpen(false)}>
+            <X />
+          </Button>
         </div>
 
-        <div className="max-h-[50vh] overflow-y-auto p-2 text-sm">
+        <div className="max-h-[50vh] overflow-y-auto p-2 text-[13px]">
           {!query.trim() && (
-            <p className="px-2 py-4 text-xs text-muted-foreground">
+            <p className="px-2 py-4 text-muted-foreground">
               Type at least 2 characters to search.
             </p>
           )}
 
           {results && results.issues.length > 0 && (
             <section className="mb-3">
-              <h3 className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+              <h3 className="px-2 py-1 text-xs text-muted-foreground">
                 Issues
               </h3>
               {results.issues.map((item) => (
@@ -92,9 +84,9 @@ export function GlobalSearchDialog() {
                   key={item.id}
                   href={item.href}
                   onClick={() => setOpen(false)}
-                  className="block rounded-md px-2 py-1.5 hover:bg-muted"
+                  className="block rounded-md px-2 py-1.5 outline-none hover:bg-foreground/5 focus-visible:bg-foreground/8"
                 >
-                  <span className="font-mono text-[11px] text-muted-foreground">
+                  <span className="font-mono text-xs text-muted-foreground">
                     {item.ref}
                   </span>{" "}
                   {item.title}
@@ -105,15 +97,15 @@ export function GlobalSearchDialog() {
 
           {results && results.notes.length > 0 && (
             <section className="mb-3">
-              <h3 className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-                Docs / notes
+              <h3 className="px-2 py-1 text-xs text-muted-foreground">
+                Playbooks
               </h3>
               {results.notes.map((item) => (
                 <Link
                   key={item.id}
                   href={item.href}
                   onClick={() => setOpen(false)}
-                  className="block rounded-md px-2 py-1.5 hover:bg-muted"
+                  className="block rounded-md px-2 py-1.5 outline-none hover:bg-foreground/5 focus-visible:bg-foreground/8"
                 >
                   {item.title}
                 </Link>
@@ -123,7 +115,7 @@ export function GlobalSearchDialog() {
 
           {results && results.members.length > 0 && (
             <section className="mb-3">
-              <h3 className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+              <h3 className="px-2 py-1 text-xs text-muted-foreground">
                 Members
               </h3>
               {results.members.map((item: { id: string; discordId: string; role: string; href: string }) => (
@@ -131,7 +123,7 @@ export function GlobalSearchDialog() {
                   key={item.id}
                   href={item.href}
                   onClick={() => setOpen(false)}
-                  className="block rounded-md px-2 py-1.5 hover:bg-muted"
+                  className="block rounded-md px-2 py-1.5 outline-none hover:bg-foreground/5 focus-visible:bg-foreground/8"
                 >
                   {item.discordId} · {item.role}
                 </Link>
@@ -141,7 +133,7 @@ export function GlobalSearchDialog() {
 
           {results && results.reports.length > 0 && (
             <section>
-              <h3 className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+              <h3 className="px-2 py-1 text-xs text-muted-foreground">
                 Mod log
               </h3>
               {results.reports.map((item: {
@@ -156,13 +148,13 @@ export function GlobalSearchDialog() {
                   key={item.id}
                   href={item.href}
                   onClick={() => setOpen(false)}
-                  className="block rounded-md px-2 py-1.5 hover:bg-muted"
+                  className="block rounded-md px-2 py-1.5 outline-none hover:bg-foreground/5 focus-visible:bg-foreground/8"
                 >
                   {item.title}
                   {item.subject && (
-                    <span className="text-[11px] text-muted-foreground"> · {item.subject}</span>
+                    <span className="text-xs text-muted-foreground"> · {item.subject}</span>
                   )}
-                  <span className="text-[11px] text-muted-foreground"> · {item.status}</span>
+                  <span className="text-xs text-muted-foreground"> · {item.status}</span>
                 </Link>
               ))}
             </section>
@@ -175,13 +167,12 @@ export function GlobalSearchDialog() {
             results.members.length === 0 &&
             results.reports.length === 0 &&
             !isPending && (
-              <p className="px-2 py-4 text-xs text-muted-foreground">
-                No results for &ldquo;{query}&rdquo;
+              <p className="px-2 py-4 text-muted-foreground">
+                Nothing matches &ldquo;{query}&rdquo;. Try an issue key, a Discord ID or fewer words.
               </p>
             )}
         </div>
-      </div>
-    </div>
+    </Dialog>
   );
 }
 

@@ -1,11 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Select } from "@/components/ui/Select";
 import { Label } from "@/components/ui/Input";
 import { saveIssueWorkflow } from "@/app/actions";
+import type { ProjectSummary } from "@/lib/projects";
+import { projectOptions } from "@/components/projects/ProjectIcon";
 import {
     PRIORITY_OPTIONS,
     SEVERITY_OPTIONS,
@@ -23,13 +24,19 @@ export function WorkflowFields({
     defaultPriority,
     defaultSeverity,
     defaultStatus,
+    defaultProjectId,
+    projects,
 }: {
     issueId: string;
     defaultType: IssueType;
     defaultPriority: IssuePriority;
     defaultSeverity: IssueSeverity;
     defaultStatus: IssueStatus;
+    defaultProjectId: string | null;
+    /** Active projects, plus the current one if it is archived. */
+    projects: ProjectSummary[];
 }) {
+    const [projectId, setProjectId] = useState(defaultProjectId ?? "");
     const [type, setType] = useState<string>(defaultType);
     const [priority, setPriority] = useState<string>(defaultPriority);
     const [severity, setSeverity] = useState<string>(defaultSeverity);
@@ -53,15 +60,22 @@ export function WorkflowFields({
             <input type="hidden" name="priority" value={priority} />
             <input type="hidden" name="severity" value={severity} />
             <input type="hidden" name="status" value={status} />
+            {projects.length > 0 && (
+                <div className="space-y-1">
+                    <Label htmlFor="workflow-project">Project</Label>
+                    <Select id="workflow-project" name="projectId" value={projectId} onChange={setProjectId} options={projectOptions(projects)} size="xs" />
+                </div>
+            )}
 
             <div className="grid grid-cols-2 gap-2">
                 <div className="space-y-1">
-                    <Label>Type</Label>
-                    <Select value={type} onChange={setType} options={TYPE_OPTIONS} size="xs" />
+                    <Label htmlFor="workflow-type">Type</Label>
+                    <Select id="workflow-type" value={type} onChange={setType} options={TYPE_OPTIONS} size="xs" />
                 </div>
                 <div className="space-y-1">
-                    <Label>Priority</Label>
+                    <Label htmlFor="workflow-priority">Priority</Label>
                     <Select
+                        id="workflow-priority"
                         value={priority}
                         onChange={setPriority}
                         options={PRIORITY_OPTIONS}
@@ -69,8 +83,9 @@ export function WorkflowFields({
                     />
                 </div>
                 <div className="space-y-1">
-                    <Label>Severity</Label>
+                    <Label htmlFor="workflow-severity">Severity</Label>
                     <Select
+                        id="workflow-severity"
                         value={severity}
                         onChange={setSeverity}
                         options={SEVERITY_OPTIONS}
@@ -78,8 +93,9 @@ export function WorkflowFields({
                     />
                 </div>
                 <div className="space-y-1">
-                    <Label>Status</Label>
+                    <Label htmlFor="workflow-status">Status</Label>
                     <Select
+                        id="workflow-status"
                         value={status}
                         onChange={setStatus}
                         options={STATUS_OPTIONS}
@@ -88,8 +104,7 @@ export function WorkflowFields({
                 </div>
             </div>
 
-            <Button type="submit" variant="primary" size="xs" disabled={submitting}>
-                {submitting && <Loader2 className="h-3 w-3 animate-spin" />}
+            <Button type="submit" variant="primary" size="xs" loading={submitting}>
                 Save
             </Button>
         </form>

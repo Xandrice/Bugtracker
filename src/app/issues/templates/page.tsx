@@ -1,6 +1,4 @@
 import { redirect } from "next/navigation";
-import Link from "next/link";
-import { LayoutTemplate } from "lucide-react";
 import { auth } from "@/../auth";
 import { db } from "@/lib/db";
 import { discordSignInUrl } from "@/lib/auth-urls";
@@ -12,8 +10,11 @@ import {
 import { ensureDefaultIssueTemplates } from "@/lib/issue-template-store";
 import { toIssueTemplateSummary } from "@/lib/issue-templates";
 import { PageContainer, PageHeader } from "@/components/ui/PageHeader";
+import { AreaIcon } from "@/components/projects/ProjectIcon";
+import { FileText } from "lucide-react";
 import { Card, CardBody } from "@/components/ui/Card";
 import { TemplatesManager } from "./TemplatesManager";
+import { ButtonLink } from "@/components/ui/Button";
 
 export default async function IssueTemplatesPage() {
   const session = await auth();
@@ -28,14 +29,13 @@ export default async function IssueTemplatesPage() {
   );
   if (denied) {
     return (
-      <PageContainer className="max-w-3xl">
+      <PageContainer maxWidth="48rem">
         <PageHeader
           title="Issue templates"
           description="Access is limited to Owner and Admin."
-          icon={<LayoutTemplate className="h-4 w-4" />}
         />
         <Card className="border-danger/30">
-          <CardBody className="text-sm text-danger">{denied.error}</CardBody>
+          <CardBody className="text-sm text-danger-ink">{denied.error}</CardBody>
         </Card>
       </PageContainer>
     );
@@ -47,18 +47,17 @@ export default async function IssueTemplatesPage() {
   });
 
   return (
-    <PageContainer className="max-w-3xl">
-      <PageHeader
+    <PageContainer maxWidth="48rem">
+      <PageHeader icon={<AreaIcon icon={FileText} />}
         title="Issue templates"
         description="Named prefills for /issues/new. Using a template is optional."
-        icon={<LayoutTemplate className="h-4 w-4" />}
         actions={
-          <Link
+          <ButtonLink
             href="/issues/new"
-            className="inline-flex items-center justify-center rounded-md border border-border bg-transparent px-3 h-8 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            variant="outline"
           >
             New issue
-          </Link>
+          </ButtonLink>
         }
       />
       <TemplatesManager templates={templates.map(toIssueTemplateSummary)} />

@@ -1,16 +1,4 @@
-import {
-    Calendar,
-    ChevronRight,
-    Clock,
-    Code,
-    Gamepad2,
-    History,
-    ListOrdered,
-    MessageSquare,
-    Terminal,
-    Tag,
-    UserCircle2,
-} from "lucide-react";
+import { Calendar, Clock, Terminal, Tag, UserCircle2 } from "lucide-react";
 import { IssueSchedule } from "@/components/schedule/TaskScheduleForm";
 import { db } from "@/lib/db";
 import { notFound, redirect } from "next/navigation";
@@ -39,7 +27,6 @@ import {
 } from "@/lib/permissions";
 import { loadIssueComments } from "@/lib/issue-comments";
 import { formatIssueRef } from "@/lib/issue-ids";
-import { SITE_NAME } from "@/lib/site";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Section, Meta, EmptyState } from "@/components/ui/Section";
@@ -62,7 +49,12 @@ import { WorkflowFields } from "./components/WorkflowFields";
 import { AssigneeSelect } from "./components/AssigneeSelect";
 import { IssueActivityTimeline } from "./components/IssueActivityTimeline";
 import { WatchersMeta } from "./components/WatchersMeta";
+import Link from "next/link";
+import { getActiveProjects } from "@/lib/project-store";
+import { projectSummarySelect } from "@/lib/projects";
+import { ProjectIcon } from "@/components/projects/ProjectIcon";
 import { assigneeUsers, issueAssigneeInclude } from "@/lib/issue-assignees";
+import { Badge } from "@/components/ui/Badge";
 
 export default async function IssueDetailsPage({
     params,
@@ -82,6 +74,7 @@ export default async function IssueDetailsPage({
             categories: { orderBy: { name: "asc" } },
             assignees: issueAssigneeInclude,
             parentIssue: { select: { id: true, publicKey: true, title: true } },
+            project: { select: projectSummarySelect },
             subtasks: {
                 select: {
                     id: true,
@@ -147,41 +140,35 @@ export default async function IssueDetailsPage({
         targetStatus: normalizeStatus(l.target.status) as IssueStatus,
     }));
 
-    const parentRef = (issue as any).parentIssue
-        ? formatIssueRef(
-              (issue as any).parentIssue.publicKey,
-              (issue as any).parentIssue.id
-          )
-        : null;
+    // Projects are for signed-in staff, although the issue itself is public.
+    const issueProject = canEdit ? issue.project : null;
+    const activeProjects = canEdit ? await getActiveProjects() : [];
+    const projects = issueProject && !activeProjects.some((project) => project.id === issueProject.id) ? [...activeProjects, issueProject] : activeProjects;
 
     return (
         <div className="flex flex-col md:h-full md:min-h-0 md:flex-row md:overflow-hidden">
             {/* Main column */}
             <div className="min-w-0 md:flex-1 md:overflow-y-auto md:border-r md:border-border">
                 <div className="mx-auto w-full max-w-3xl px-6 py-6 space-y-6">
-                    {/* Breadcrumb */}
-                    <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
-                        <span>{SITE_NAME}</span>
-                        <ChevronRight className="h-3 w-3" />
-                        <span>Issues</span>
-                        {parentRef && (
-                            <>
-                                <ChevronRight className="h-3 w-3" />
-                                <a
-                                    href={`/issues/${parentRef}`}
-                                    className="font-mono hover:text-primary transition-colors"
-                                >
-                                    {parentRef}
-                                </a>
-                            </>
-                        )}
-                        <ChevronRight className="h-3 w-3" />
-                        <span className="font-mono text-primary">{publicIssueRef}</span>
-                    </div>
+                    {(issueProject || issue.parentIssue) && (
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                            {issueProject && (
+                                <Link href={`/projects/${issueProject.slug}`} className="inline-flex items-center gap-1.5 rounded-sm font-medium hover:text-foreground focus-ring">
+                                    <ProjectIcon project={issueProject} />
+                                    {issueProject.name}
+                                </Link>
+                            )}
+                            {issue.parentIssue && (
+                                <Link href={`/issues/${formatIssueRef(issue.parentIssue.publicKey, issue.parentIssue.id)}`} className="min-w-0 truncate rounded-sm hover:text-foreground focus-ring">
+                                    Subtask of {issue.parentIssue.title}
+                                </Link>
+                            )}
+                        </div>
+                    )}
 
                     {/* Title + badges */}
                     <div className="space-y-3">
-                        <h1 className="text-2xl font-semibold leading-tight text-foreground">
+                        <h1 className="text-2xl font-semibold leading-tight tracking-[-0.015em] text-balance text-foreground">
                             {issue.title}
                         </h1>
                         <div className="flex flex-wrap items-center gap-2">
@@ -190,66 +177,46 @@ export default async function IssueDetailsPage({
                             <TypeBadge type={workflowType} />
                             <SeverityBadge severity={workflowSeverity} />
                             {issue.storyPoints != null && (
-                                <span className="inline-flex items-center gap-1 rounded border border-border bg-muted px-1.5 h-6 text-[11px] font-medium text-muted-foreground">
+                                <Badge>
                                     {issue.storyPoints} pts
-                                </span>
+                                </Badge>
                             )}
                         </div>
                     </div>
 
-                    {/* Description */}
+                    {/* The report, read as one document */}
                     {issue.description && (
-                        <div className="rounded-md border border-border bg-surface">
-                            <div className="border-b border-border px-4 py-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                                Description
-                            </div>
-                            <div className="prose prose-sm dark:prose-invert max-w-none p-4 text-sm leading-relaxed text-foreground whitespace-pre-wrap">
-                                <MarkdownContent content={issue.description} />
-                            </div>
-                        </div>
-                    )}
-
-                    {/* Resource + version */}
-                    {(issue.resourceName || issue.serverVersion) && (
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                            {issue.resourceName && (
-                                <div className="rounded-md border border-border bg-surface p-3">
-                                    <div className="mb-1 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-                                        <Code className="h-3 w-3" /> Resource
-                                    </div>
-                                    <p className="font-mono text-xs text-foreground">{issue.resourceName}</p>
-                                </div>
-                            )}
-                            {issue.serverVersion && (
-                                <div className="rounded-md border border-border bg-surface p-3">
-                                    <div className="mb-1 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-                                        <Gamepad2 className="h-3 w-3" /> Server / build
-                                    </div>
-                                    <p className="font-mono text-xs text-foreground">{issue.serverVersion}</p>
-                                </div>
-                            )}
-                        </div>
+                        <section aria-label="Description" className="prose prose-sm dark:prose-invert max-w-none leading-relaxed text-foreground">
+                            <MarkdownContent content={issue.description} />
+                        </section>
                     )}
 
                     {issue.reproductionSteps && (
-                        <div className="rounded-md border border-warning/30 bg-warning/5">
-                            <div className="flex items-center gap-1.5 border-b border-warning/20 px-4 py-2 text-[11px] font-semibold uppercase tracking-wider text-warning">
-                                <ListOrdered className="h-3 w-3" /> Steps to reproduce
-                            </div>
-                            <p className="p-4 text-sm leading-relaxed whitespace-pre-wrap text-foreground">
+                        <section>
+                            <h2 className="text-sm font-semibold text-foreground">Steps to reproduce</h2>
+                            <p className="mt-1.5 text-sm leading-relaxed whitespace-pre-wrap text-foreground">
                                 {issue.reproductionSteps}
                             </p>
-                        </div>
+                        </section>
                     )}
 
                     {issue.expectedBehavior && (
-                        <div className="rounded-md border border-success/30 bg-success/5">
-                            <div className="border-b border-success/20 px-4 py-2 text-[11px] font-semibold uppercase tracking-wider text-success">
-                                Expected behavior
-                            </div>
-                            <p className="p-4 text-sm leading-relaxed whitespace-pre-wrap text-foreground">
+                        <section>
+                            <h2 className="text-sm font-semibold text-foreground">Expected behavior</h2>
+                            <p className="mt-1.5 text-sm leading-relaxed whitespace-pre-wrap text-foreground">
                                 {issue.expectedBehavior}
                             </p>
+                        </section>
+                    )}
+
+                    {(issue.resourceName || issue.serverVersion) && (
+                        <div className="flex flex-wrap gap-x-10 gap-y-3">
+                            {issue.resourceName && (
+                                <Meta label="Resource"><span className="font-mono">{issue.resourceName}</span></Meta>
+                            )}
+                            {issue.serverVersion && (
+                                <Meta label="Server / build"><span className="font-mono">{issue.serverVersion}</span></Meta>
+                            )}
                         </div>
                     )}
 
@@ -278,16 +245,15 @@ export default async function IssueDetailsPage({
 
                     {/* Activity */}
                     <div className="space-y-3">
-                        <h3 className="flex items-center gap-2 text-sm font-semibold text-foreground">
-                            <MessageSquare className="h-4 w-4 text-muted-foreground" />
+                        <h2 className="flex items-baseline gap-2 text-sm font-semibold text-foreground">
                             Activity
-                            <span className="text-[11px] font-normal text-muted-foreground">
+                            <span className="text-xs font-normal text-muted-foreground">
                                 {issueNotes.length} comment{issueNotes.length === 1 ? "" : "s"}
                             </span>
-                        </h3>
+                        </h2>
 
                         <div className="space-y-3">
-                            {commentSyncWarning && <p role="status" className="text-xs text-warning">Discord comments could not be refreshed. Showing stored comments; refresh to retry.</p>}
+                            {commentSyncWarning && <p role="status" className="text-xs text-warning-ink">Discord comments could not be refreshed. Showing stored comments; refresh to retry.</p>}
                             {issueNotes.map((note: any) => (
                                 <IssueCommentCard
                                     key={note.id}
@@ -313,9 +279,8 @@ export default async function IssueDetailsPage({
                             ))}
                             {issueNotes.length === 0 && (
                                 <EmptyState
-                                    icon={<MessageSquare className="h-5 w-5" />}
-                                    title="No activity yet"
-                                    description="Be the first to comment, link an issue, or add a subtask."
+                                    title="No comments yet"
+                                    description={canEdit ? "Add what you found below. People watching this issue are notified." : "Sign in with edit access to comment."}
                                 />
                             )}
                         </div>
@@ -331,10 +296,9 @@ export default async function IssueDetailsPage({
                     </div>
 
                     <div className="space-y-3">
-                        <h3 className="flex items-center gap-2 text-sm font-semibold text-foreground">
-                            <History className="h-4 w-4 text-muted-foreground" />
+                        <h2 className="flex items-baseline gap-2 text-sm font-semibold text-foreground">
                             Change log
-                        </h3>
+                        </h2>
                         <IssueCommentPoller />
                         {canAssign && !issue.discordThreadId && <StartDiscordThread issueId={issue.id} />}
                         <IssueActivityTimeline issueId={issue.id} />
@@ -343,13 +307,11 @@ export default async function IssueDetailsPage({
             </div>
 
             {/* Sidebar */}
-            <aside className="w-full shrink-0 border-t border-border bg-surface/30 p-4 md:w-80 md:border-t-0 md:border-l md:overflow-y-auto">
+            <aside className="w-full shrink-0 border-t border-border p-4 md:w-80 md:border-t-0 md:overflow-y-auto">
                 <div className="space-y-3">
-                    <h3 className="px-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                        Properties
-                    </h3>
+                    <h2 className="sr-only">Properties</h2>
 
-                    {canEdit && (
+                                        {canEdit && (
                         <Section title="Workflow" defaultOpen>
                             <WorkflowFields
                                 issueId={issue.id}
@@ -357,6 +319,8 @@ export default async function IssueDetailsPage({
                                 defaultPriority={workflowPriority}
                                 defaultSeverity={workflowSeverity}
                                 defaultStatus={workflowStatus}
+                                defaultProjectId={issue.projectId}
+                                projects={projects}
                             />
                         </Section>
                     )}
@@ -438,7 +402,7 @@ export default async function IssueDetailsPage({
                                     name="resolved"
                                     value={workflowStatus === "DONE" ? "false" : "true"}
                                 />
-                                <p className="text-[11px] text-muted-foreground">
+                                <p className="text-xs text-muted-foreground">
                                     {workflowStatus === "DONE"
                                         ? "Issue is resolved."
                                         : "Mark as resolved."}
@@ -479,7 +443,7 @@ export default async function IssueDetailsPage({
                                                 return (
                                                     <span
                                                         key={t}
-                                                        className="inline-flex items-center gap-1 rounded border border-primary/30 bg-primary/10 px-1.5 py-0.5 text-[10px] font-medium text-primary"
+                                                        className="inline-flex items-center gap-1 rounded border border-primary/30 bg-primary/10 px-1.5 py-0.5 text-xs font-medium text-primary"
                                                     >
                                                         <Tag className="h-2.5 w-2.5 opacity-70" />
                                                         {t}
@@ -522,7 +486,7 @@ export default async function IssueDetailsPage({
                                     </Button>
                                 </form>
                                 {issue.discordThreadId && (
-                                    <p className="mt-2 text-[10px] font-mono break-all text-muted-foreground">
+                                    <p className="mt-2 text-xs font-mono break-all text-muted-foreground">
                                         Post ID: {issue.discordThreadId}
                                     </p>
                                 )}

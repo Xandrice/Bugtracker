@@ -93,6 +93,7 @@ function revalidateIssuePaths(issueId: string) {
     revalidatePath("/boards/triage");
     revalidatePath("/boards/main");
     revalidatePath("/roadmap");
+    revalidatePath("/projects", "layout");
     revalidatePath(`/issues/${issueId}`);
 }
 
@@ -289,6 +290,7 @@ export async function createIssue(formData: FormData): Promise<IssueFormResult |
     const dueDateRaw = formData.get("dueDate") as string | null;
     const storyPointsRaw = formData.get("storyPoints") as string | null;
     const label = formData.get("label") as string | null;
+    const projectId = validation.data.projectId;
     const statusRaw = (formData.get("status") as string | null)?.trim();
     const status =
         statusRaw && (ALLOWED_STATUS as readonly string[]).includes(statusRaw)
@@ -339,6 +341,7 @@ export async function createIssue(formData: FormData): Promise<IssueFormResult |
                             dueDate: dueDateRaw ? new Date(dueDateRaw) : undefined,
                             storyPoints: storyPointsRaw ? parseInt(storyPointsRaw, 10) : undefined,
                             label: label || undefined,
+                            project: projectId ? { connect: { id: projectId } } : undefined,
                             discordChannelId: undefined,
                             discordThreadId: discordPostId || undefined,
                             backlogRank,
@@ -402,6 +405,7 @@ export async function createIssue(formData: FormData): Promise<IssueFormResult |
     revalidatePath("/issues/backlog");
     revalidatePath("/boards/triage");
     revalidatePath("/boards/main");
+    revalidatePath("/projects", "layout");
     revalidatePath("/");
 
     await redirectToIssue(issue.id);
@@ -413,13 +417,13 @@ export async function updateIssueStatus(issueId: string, status: string) {
 
 export async function updateIssueWorkflow(
     issueId: string,
-    updates: Partial<{ type: string; priority: string; severity: string; status: string }>,
+    updates: Partial<{ type: string; priority: string; severity: string; status: string; projectId: string | null }>,
     options?: { skipRevalidate?: boolean }
 ) {
     const actor = await getActorContext();
     if (!actor) return { error: "Unauthorized" };
     if (!updates || typeof updates !== "object" || Array.isArray(updates)) return { error: "Invalid updates." };
-    const allowed = Object.fromEntries(Object.entries(updates).filter(([key]) => ["type", "priority", "severity", "status"].includes(key)));
+    const allowed = Object.fromEntries(Object.entries(updates).filter(([key]) => ["type", "priority", "severity", "status", "projectId"].includes(key)));
     const result = await mutateIssue(issueId, allowed, { ...actor, name: actor.session.user?.name });
     if (!options?.skipRevalidate) revalidateIssuePaths(issueId);
     return result;
@@ -445,6 +449,7 @@ export async function reorderBacklogIssue(
     revalidatePath("/issues/backlog");
     revalidatePath("/issues");
     revalidatePath("/boards/main");
+    revalidatePath("/projects", "layout");
 }
 
 export async function saveIssueWorkflow(formData: FormData) {
@@ -461,6 +466,8 @@ export async function saveIssueWorkflow(formData: FormData) {
         ...(priority ? { priority } : {}),
         ...(severity ? { severity } : {}),
         ...(status ? { status } : {}),
+        // Present but empty means "no project".
+        ...(formData.has("projectId") ? { projectId: (formData.get("projectId") as string) || null } : {}),
     });
 
     if (result?.error === "Unauthorized") redirectToSignIn();
@@ -522,6 +529,8 @@ export type BulkIssueUpdates = {
     type?: string;
     priority?: string;
     status?: string;
+    /** Move to this project; `null` takes issues out of their project. */
+    projectId?: string | null;
     /** Present to change assignee; `null` unassigns. Omit to leave assignee unchanged. */
     assigneeId?: string | null;
     /** Replace all assignees; an empty array unassigns everyone. */
@@ -541,7 +550,7 @@ export async function bulkUpdateIssues(issueIds: string[], updates: BulkIssueUpd
     const ids = [...new Set(issueIds.filter((id) => typeof id === "string" && id))];
     if (!ids.length || ids.length > MAX_BULK_ISSUE_UPDATES) return { error: "Select between 1 and 100 issues.", updated: 0, skipped: [] };
     if (!updates || typeof updates !== "object" || Array.isArray(updates)) return { error: "Invalid updates.", updated: 0, skipped: [] };
-    const input = Object.fromEntries(Object.entries(updates).filter(([key]) => ["type", "priority", "status", "assigneeId", "assigneeIds"].includes(key)));
+    const input = Object.fromEntries(Object.entries(updates).filter(([key]) => ["type", "priority", "status", "projectId", "assigneeId", "assigneeIds"].includes(key)));
     const skipped: { id: string; error: string }[] = [];
     const issues = [];
     for (const id of ids) {
@@ -1128,6 +1137,7 @@ export async function deleteIssue(formData: FormData) {
     revalidatePath("/boards/triage");
     revalidatePath("/boards/main");
     revalidatePath("/roadmap");
+    revalidatePath("/projects", "layout");
     revalidatePath(`/issues/${issueId}`);
 
     redirect("/issues");
@@ -1331,9 +1341,9 @@ export async function createSubtask(formData: FormData): Promise<IssueFormResult
         for (let attempt = 0; attempt < 5; attempt++) {
             try {
                 await db.$transaction(async (tx) => {
-                    const parent = await tx.issue.findUnique({ where: { id: parentIssueId }, select: { parentIssueId: true } });
+                    const parent = await tx.issue.findUnique({ where: { id: parentIssueId }, select: { parentIssueId: true, projectId: true } });
                     if (!parent || parent.parentIssueId) throw new Error("INVALID_PARENT");
-                    const created = await tx.issue.create({ data: { title: data.title!, type: data.type!, priority: data.priority!, severity: "MINOR", status: "OPEN", publicKey: generateIssuePublicKey(), reporterId: reporterId, parentIssueId } });
+                    const created = await tx.issue.create({ data: { title: data.title!, type: data.type!, priority: data.priority!, severity: "MINOR", status: "OPEN", publicKey: generateIssuePublicKey(), reporterId: reporterId, parentIssueId, projectId: parent.projectId } });
                     await tx.issueActivity.createMany({ data: [
                         { issueId: created.id, actorId: reporterId, action: "CREATED" },
                         { issueId: parentIssueId, actorId: reporterId, action: "SUBTASK_ADDED", newValue: formatIssueRef(created.publicKey, created.id) },

@@ -11,8 +11,8 @@ import {
 import { canManageNote, getNotePermissionContext } from "@/lib/note-permissions";
 import { PageContainer } from "@/components/ui/PageHeader";
 import { Card, CardBody, CardFooter, CardHeader, CardTitle } from "@/components/ui/Card";
-import { FieldRow, Input, Textarea } from "@/components/ui/Input";
-import { Button } from "@/components/ui/Button";
+import { FieldRow, Input, Textarea, NativeSelect } from "@/components/ui/Input";
+import { Button, ButtonLink } from "@/components/ui/Button";
 import { discordSignInUrl } from "@/lib/auth-urls";
 
 export default async function EditThreadPage({
@@ -44,7 +44,7 @@ export default async function EditThreadPage({
     }
 
     return (
-        <PageContainer className="max-w-3xl">
+        <PageContainer maxWidth="48rem">
             <Link
                 href={`/notes/${id}`}
                 className="inline-flex w-fit items-center gap-1.5 text-xs text-muted-foreground transition-colors hover:text-foreground"
@@ -80,18 +80,17 @@ export default async function EditThreadPage({
                               Native select fallback for the edit form (server component)
                               themed to match our system colors via globals.css.
                             */}
-                            <select
+                            <NativeSelect
                                 id="category"
                                 name="category"
                                 defaultValue={normalizeNoteThreadCategory(thread.category)}
-                                className="h-9 w-full rounded-md border border-input bg-elevated px-3 text-sm focus-ring"
                             >
                                 {NOTE_THREAD_CATEGORIES.map((category) => (
                                     <option key={category.id} value={category.id}>
                                         {category.label}
                                     </option>
                                 ))}
-                            </select>
+                            </NativeSelect>
                         </FieldRow>
 
                         <FieldRow label="Content" htmlFor="content">
@@ -105,12 +104,12 @@ export default async function EditThreadPage({
                         </FieldRow>
                     </CardBody>
                     <CardFooter>
-                        <Link
+                        <ButtonLink
                             href={`/notes/${id}`}
-                            className="inline-flex items-center justify-center rounded-md border border-border bg-transparent px-3 h-9 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                            variant="outline"
                         >
                             Cancel
-                        </Link>
+                        </ButtonLink>
                         <Button type="submit" variant="primary" size="md">
                             <Save className="h-3.5 w-3.5" />
                             Save changes

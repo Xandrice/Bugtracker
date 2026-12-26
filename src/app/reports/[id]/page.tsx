@@ -11,6 +11,8 @@ import { canManageReports, getPermissionContext } from "@/lib/permissions";
 import { updatePlayerReportStatus } from "@/app/staff-actions";
 import { Button } from "@/components/ui/Button";
 import { discordSignInUrl } from "@/lib/auth-urls";
+import { NativeSelect } from "@/components/ui/Input";
+import { enumLabel } from "@/lib/enum-label";
 
 export default async function ReportDetailPage({
   params,
@@ -44,19 +46,19 @@ export default async function ReportDetailPage({
   const subjectName = report.subjectName || subjectAccount?.name || report.accusedPlayer || null;
 
   return (
-    <PageContainer className="max-w-3xl">
-      <PageHeader title={report.title} description={`Status: ${report.status}`} />
+    <PageContainer maxWidth="48rem">
+      <PageHeader title={report.title} description={`Status: ${enumLabel(report.status)}`} />
       <Card>
         <CardBody className="space-y-3">
           {(report.subjectDiscordId || subjectName) && (
-            <div className="flex items-center gap-2.5 rounded-md border border-border bg-surface-2 px-3 py-2">
+            <div className="flex items-center gap-2.5 rounded-md bg-foreground/4 px-3 py-2">
               <Avatar name={subjectName} src={subjectAccount?.image} size="md" />
               <div className="leading-tight">
                 <p className="text-sm font-medium text-foreground">
                   {subjectName || "Unknown member"}
                 </p>
                 {report.subjectDiscordId && (
-                  <p className="font-mono text-[11px] text-muted-foreground">
+                  <p className="font-mono text-xs text-muted-foreground">
                     {report.subjectDiscordId}
                   </p>
                 )}
@@ -78,24 +80,22 @@ export default async function ReportDetailPage({
             <form action={updatePlayerReportStatus} className="flex flex-wrap items-end gap-2">
               <input type="hidden" name="id" value={report.id} />
               <div>
-                <label className="mb-1 block text-[11px] text-muted-foreground">Status</label>
-                <select
+                <label className="mb-1 block text-xs text-muted-foreground">Status</label>
+                <NativeSelect
                   name="status"
                   defaultValue={report.status}
-                  className="h-8 rounded-md border border-input bg-elevated px-2 text-xs"
                 >
                   <option value="OPEN">Open</option>
                   <option value="IN_REVIEW">In review</option>
                   <option value="ACTION_TAKEN">Action taken</option>
                   <option value="CLOSED">Closed</option>
-                </select>
+                </NativeSelect>
               </div>
               <div>
-                <label className="mb-1 block text-[11px] text-muted-foreground">Assignee</label>
-                <select
+                <label className="mb-1 block text-xs text-muted-foreground">Assignee</label>
+                <NativeSelect
                   name="assigneeId"
                   defaultValue={report.assigneeId || "none"}
-                  className="h-8 rounded-md border border-input bg-elevated px-2 text-xs"
                 >
                   <option value="none">Unassigned</option>
                   {staffUsers.map((u) => (
@@ -103,7 +103,7 @@ export default async function ReportDetailPage({
                       {u.name || u.id}
                     </option>
                   ))}
-                </select>
+                </NativeSelect>
               </div>
               <Button type="submit" size="sm" variant="primary">
                 Update

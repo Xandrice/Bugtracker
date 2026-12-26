@@ -4,13 +4,12 @@ import {
     useEffect,
     useId,
     useLayoutEffect,
-    useMemo,
     useRef,
     useState,
+    type KeyboardEvent,
     type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
-import { Check, ChevronDown } from "lucide-react";
 import { cn } from "./cn";
 
 export type SelectOption = {
@@ -26,6 +25,8 @@ export type SelectOption = {
 };
 
 export interface SelectProps {
+    /** Id of the trigger, so a <label htmlFor> can name it. */
+    id?: string;
     name?: string;
     value?: string;
     defaultValue?: string;
@@ -37,41 +38,27 @@ export interface SelectProps {
     triggerClassName?: string;
     menuClassName?: string;
     size?: "xs" | "sm" | "md";
-    /** Match trigger width to widest option — default true for popovers */
+    /** Fill the parent's width. Default true. */
     fullWidth?: boolean;
-    /**
-     * Cap the menu's height to roughly this many options. Anything more must
-     * be scrolled to. Default: as many as fit in the viewport (capped at ~10).
-     */
+    /** Scroll the menu past roughly this many options. Default 10. */
     maxVisibleItems?: number;
     "aria-label"?: string;
 }
 
-const SIZE_CLASSES = {
-    xs: "h-7 px-2 text-xs",
-    sm: "h-8 px-2.5 text-xs",
-    md: "h-9 px-3 text-sm",
-};
-
-const ITEM_HEIGHT = {
-    xs: 28,
-    sm: 30,
-    md: 34,
-};
-const MENU_PADDING = 8; // p-1 top + bottom
+const TRIGGER_SIZES = { xs: "aui-select__trigger--xs", sm: "", md: "aui-select__trigger--md" };
 const MENU_GAP = 4;
-const MIN_MENU_WIDTH = 140;
+const EDGE = 8;
 
 /**
- * Drop-in replacement for native <select>. Renders an accessible button +
- * portaled floating menu, themed with our tokens so dropdowns look identical
- * on Windows/Mac/Linux in both light and dark mode and never get clipped by
- * parent overflow containers.
+ * Themed replacement for a native <select>: a button that opens a listbox.
+ * Focus moves to the listbox while it is open and returns to the button after.
+ * The menu is portaled out of clipped containers, into the enclosing <dialog>
+ * when there is one, because everything outside a modal dialog is inert.
  *
- * Includes a hidden <input> with the current value so it works inside
- * standard <form action={serverAction}> setups.
+ * A hidden <input> carries the value for plain <form action={serverAction}>.
  */
 export function Select({
+    id,
     name,
     value,
     defaultValue,
@@ -84,192 +71,135 @@ export function Select({
     menuClassName,
     size = "sm",
     fullWidth = true,
-    maxVisibleItems,
-    ...aria
+    maxVisibleItems = 10,
+    "aria-label": ariaLabel,
 }: SelectProps) {
-    const isControlled = value !== undefined;
-    const [internal, setInternal] = useState<string>(defaultValue ?? "");
-    const current = isControlled ? value! : internal;
-    const [open, setOpen] = useState(false);
-    const [highlight, setHighlight] = useState(0);
-    const [mounted, setMounted] = useState(false);
-    const [position, setPosition] = useState<{
-        top: number;
-        left: number;
-        width: number;
-        openUp: boolean;
-        maxHeight: number;
-    } | null>(null);
+    const [internal, setInternal] = useState(defaultValue ?? "");
+    const current = value ?? internal;
+    const [host, setHost] = useState<HTMLElement | null>(null);
+    const [highlight, setHighlight] = useState(-1);
+    const open = host !== null;
 
     const triggerRef = useRef<HTMLButtonElement>(null);
     const menuRef = useRef<HTMLDivElement>(null);
-    const id = useId();
+    const glowRef = useRef<HTMLSpanElement>(null);
+    const typed = useRef({ text: "", at: 0 });
+    const uid = useId();
+    const triggerId = id ?? `${uid}-trigger`;
+    const valueId = `${uid}-value`;
+    const listId = `${uid}-list`;
+    const optionId = (index: number) => `${uid}-option-${index}`;
 
-    const activeIndex = useMemo(
-        () => options.findIndex((o) => o.value === current),
-        [options, current]
-    );
-    const active = activeIndex >= 0 ? options[activeIndex] : null;
+    const activeIndex = options.findIndex((option) => option.value === current);
+    const active = options[activeIndex];
 
-    useEffect(() => setMounted(true), []);
-
-    useEffect(() => {
-        if (open) setHighlight(activeIndex >= 0 ? activeIndex : 0);
-    }, [open, activeIndex]);
-
-    // Compute menu position relative to viewport (fixed positioning).
-    const computePosition = () => {
-        const trigger = triggerRef.current;
-        if (!trigger) return;
-        const rect = trigger.getBoundingClientRect();
-        const viewportH = window.innerHeight;
-        const spaceBelow = viewportH - rect.bottom - MENU_GAP;
-        const spaceAbove = rect.top - MENU_GAP;
-        const itemH = ITEM_HEIGHT[size];
-        const cappedItems = maxVisibleItems ?? 10;
-        const desiredMaxHeight = cappedItems * itemH + MENU_PADDING;
-        const openUp = spaceBelow < 180 && spaceAbove > spaceBelow;
-        const available = openUp ? spaceAbove : spaceBelow;
-        const maxHeight = Math.max(
-            Math.min(desiredMaxHeight, itemH * 2 + MENU_PADDING),
-            Math.min(desiredMaxHeight, available)
-        );
-        const width = Math.max(MIN_MENU_WIDTH, rect.width);
-        const top = openUp
-            ? Math.max(8, rect.top - MENU_GAP - maxHeight)
-            : rect.bottom + MENU_GAP;
-        const left = Math.min(
-            Math.max(8, rect.left),
-            window.innerWidth - width - 8
-        );
-        setPosition({ top, left, width, openUp, maxHeight });
+    const show = () => {
+        setHighlight(activeIndex >= 0 ? activeIndex : options.findIndex((option) => !option.disabled));
+        setHost(triggerRef.current?.closest("dialog") ?? document.body);
+    };
+    const hide = () => {
+        setHost(null);
+        triggerRef.current?.focus();
+    };
+    const commit = (index: number) => {
+        const option = options[index];
+        if (!option || option.disabled) return;
+        if (value === undefined) setInternal(option.value);
+        hide();
+        onChange?.(option.value);
     };
 
+    // Place the menu, then keep it attached while anything behind it moves.
     useLayoutEffect(() => {
-        if (!open) {
-            setPosition(null);
-            return;
-        }
-        computePosition();
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [open, size, maxVisibleItems]);
+        if (!open) return;
+        const place = () => {
+            const menu = menuRef.current;
+            const anchor = triggerRef.current?.getBoundingClientRect();
+            if (!menu || !anchor) return;
+            const rowHeight = menu.querySelector<HTMLElement>('[role="option"]')?.offsetHeight ?? 32;
+            const wanted = Math.min(menu.scrollHeight + 2, maxVisibleItems * rowHeight + 10);
+            const below = window.innerHeight - anchor.bottom - MENU_GAP - EDGE;
+            const above = anchor.top - MENU_GAP - EDGE;
+            const up = below < Math.min(wanted, 180) && above > below;
+            const height = Math.min(wanted, Math.max(up ? above : below, rowHeight * 2));
+            menu.style.maxHeight = `${height}px`;
+            menu.style.minWidth = `${Math.max(140, anchor.width)}px`;
+            menu.style.maxWidth = `min(360px, calc(100vw - ${EDGE * 2}px))`;
+            menu.style.top = `${up ? anchor.top - MENU_GAP - height : anchor.bottom + MENU_GAP}px`;
+            menu.style.left = `${Math.max(EDGE, Math.min(anchor.left, window.innerWidth - menu.offsetWidth - EDGE))}px`;
+        };
+        const onScroll = (event: Event) => {
+            if (event.target !== menuRef.current) place();
+        };
+        place();
+        menuRef.current?.focus({ preventScroll: true });
+        window.addEventListener("scroll", onScroll, true);
+        window.addEventListener("resize", place);
+        return () => {
+            window.removeEventListener("scroll", onScroll, true);
+            window.removeEventListener("resize", place);
+        };
+    }, [open, maxVisibleItems]);
+
+    // One highlight glides to the current option instead of each row repainting.
+    useLayoutEffect(() => {
+        const glow = glowRef.current;
+        const row = menuRef.current?.querySelectorAll<HTMLElement>('[role="option"]')[highlight];
+        if (!open || !glow) return;
+        glow.style.opacity = row ? "1" : "0";
+        if (!row) return;
+        glow.style.height = `${row.offsetHeight}px`;
+        glow.style.transform = `translateY(${row.offsetTop}px)`;
+        row.scrollIntoView({ block: "nearest" });
+    }, [open, highlight]);
 
     useEffect(() => {
         if (!open) return;
-
-        const onWindowChange = () => computePosition();
-        const onClick = (e: MouseEvent) => {
-            const target = e.target as Node;
-            if (triggerRef.current?.contains(target)) return;
-            if (menuRef.current?.contains(target)) return;
-            setOpen(false);
+        const onPointerDown = (event: MouseEvent) => {
+            const target = event.target as Node;
+            if (!triggerRef.current?.contains(target) && !menuRef.current?.contains(target)) setHost(null);
         };
-        const onKey = (e: KeyboardEvent) => {
-            if (e.key === "Escape") setOpen(false);
-        };
-        window.addEventListener("scroll", onWindowChange, true);
-        window.addEventListener("resize", onWindowChange);
-        document.addEventListener("mousedown", onClick);
-        document.addEventListener("keydown", onKey);
-        return () => {
-            window.removeEventListener("scroll", onWindowChange, true);
-            window.removeEventListener("resize", onWindowChange);
-            document.removeEventListener("mousedown", onClick);
-            document.removeEventListener("keydown", onKey);
-        };
+        document.addEventListener("mousedown", onPointerDown);
+        return () => document.removeEventListener("mousedown", onPointerDown);
     }, [open]);
 
-    const commit = (next: string) => {
-        if (!isControlled) setInternal(next);
-        onChange?.(next);
-        setOpen(false);
-    };
-
-    const onTriggerKey = (e: React.KeyboardEvent) => {
-        if (disabled) return;
-        if (!open) {
-            if (
-                e.key === "Enter" ||
-                e.key === " " ||
-                e.key === "ArrowDown" ||
-                e.key === "ArrowUp"
-            ) {
-                e.preventDefault();
-                setOpen(true);
-            }
-            return;
-        }
-        if (e.key === "ArrowDown") {
-            e.preventDefault();
-            setHighlight((i) => (i + 1) % options.length);
-        } else if (e.key === "ArrowUp") {
-            e.preventDefault();
-            setHighlight((i) => (i - 1 + options.length) % options.length);
-        } else if (e.key === "Enter") {
-            e.preventDefault();
-            const opt = options[highlight];
-            if (opt && !opt.disabled) commit(opt.value);
+    /** The next enabled option from `from` in direction `step`, wrapping around. */
+    const move = (from: number, step: 1 | -1) => {
+        for (let count = 1; count <= options.length; count++) {
+            const index = (from + step * count + options.length * (count + 1)) % options.length;
+            if (!options[index].disabled) return setHighlight(index);
         }
     };
 
-    const menu =
-        open && mounted && position
-            ? createPortal(
-                  <div
-                      ref={menuRef}
-                      role="listbox"
-                      style={{
-                          position: "fixed",
-                          top: position.top,
-                          left: position.left,
-                          width: position.width,
-                          maxHeight: position.maxHeight,
-                          zIndex: 1000,
-                      }}
-                      className={cn(
-                          "overflow-auto rounded-md border border-border bg-elevated p-1 shadow-pop",
-                          menuClassName
-                      )}
-                  >
-                      {options.map((opt, i) => {
-                          const selected = opt.value === current;
-                          const highlighted = i === highlight;
-                          return (
-                              <button
-                                  key={opt.value}
-                                  type="button"
-                                  role="option"
-                                  aria-selected={selected}
-                                  disabled={opt.disabled}
-                                  onMouseEnter={() => setHighlight(i)}
-                                  onClick={() => !opt.disabled && commit(opt.value)}
-                                  className={cn(
-                                      "flex w-full items-center justify-between gap-2 rounded-sm px-2 py-1.5 text-left text-xs transition-colors",
-                                      "disabled:opacity-50",
-                                      highlighted && !opt.disabled
-                                          ? "bg-muted text-foreground"
-                                          : "text-foreground",
-                                      selected && "font-medium"
-                                  )}
-                              >
-                                  <span className="flex items-center gap-2 truncate min-w-0">
-                                      {opt.icon && (
-                                          <span className="shrink-0 flex items-center">
-                                              {opt.icon}
-                                          </span>
-                                      )}
-                                      <span className="truncate">{opt.label}</span>
-                                  </span>
-                                  {selected && (
-                                      <Check className="h-3.5 w-3.5 shrink-0 text-primary" />
-                                  )}
-                              </button>
-                          );
-                      })}
-                  </div>,
-                  document.body
-              )
-            : null;
+    const typeAhead = (key: string, now: number) => {
+        const text = (now - typed.current.at < 600 ? typed.current.text : "") + key.toLowerCase();
+        typed.current = { text, at: now };
+        const labels = Array.from(menuRef.current?.querySelectorAll('[role="option"]') ?? [], (row) =>
+            row.textContent?.trim().toLowerCase() ?? ""
+        );
+        // Repeating one letter steps through its matches; a longer prefix may stay put.
+        const start = text.length === 1 ? highlight + 1 : Math.max(0, highlight);
+        for (let count = 0; count < labels.length; count++) {
+            const index = (start + count) % labels.length;
+            if (!options[index].disabled && labels[index].startsWith(text)) return setHighlight(index);
+        }
+    };
+
+    const onMenuKey = (event: KeyboardEvent) => {
+        if (event.key === "Tab") return hide(); // Focus continues from the trigger.
+        const typing = event.key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey;
+        const continuing = event.key === " " && event.timeStamp - typed.current.at < 600;
+        if (event.key === "ArrowDown") move(highlight, 1);
+        else if (event.key === "ArrowUp") move(highlight, -1);
+        else if (event.key === "Home") move(-1, 1);
+        else if (event.key === "End") move(options.length, -1);
+        else if (event.key === "Escape") hide();
+        else if (event.key === "Enter" || (event.key === " " && !continuing)) commit(highlight);
+        else if (typing) typeAhead(event.key, event.timeStamp);
+        else return;
+        event.preventDefault();
+        event.stopPropagation();
+    };
 
     return (
         <div className={cn("relative", fullWidth && "w-full", className)}>
@@ -277,37 +207,92 @@ export function Select({
             <button
                 ref={triggerRef}
                 type="button"
-                id={id}
+                id={triggerId}
                 disabled={disabled}
                 aria-haspopup="listbox"
                 aria-expanded={open}
-                aria-label={aria["aria-label"]}
-                onClick={() => !disabled && setOpen((v) => !v)}
-                onKeyDown={onTriggerKey}
-                className={cn(
-                    "inline-flex w-full items-center justify-between gap-2 rounded-md border border-input bg-elevated text-foreground transition-colors focus-ring hover:border-border-strong disabled:opacity-50 disabled:pointer-events-none",
-                    SIZE_CLASSES[size],
-                    triggerClassName
-                )}
+                aria-controls={open ? listId : undefined}
+                aria-label={ariaLabel}
+                aria-describedby={ariaLabel || id ? valueId : undefined}
+                onClick={() => (open ? hide() : show())}
+                onKeyDown={(event) => {
+                    if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+                    event.preventDefault();
+                    if (!open) show();
+                }}
+                className={cn("aui-select__trigger", TRIGGER_SIZES[size], triggerClassName)}
             >
-                <span className="flex items-center gap-1.5 truncate min-w-0">
-                    {active?.icon && (
-                        <span className="shrink-0 flex items-center">{active.icon}</span>
-                    )}
-                    <span className="truncate">
-                        {active ? active.short ?? active.label : (
-                            <span className="text-subtle-foreground">{placeholder}</span>
-                        )}
+                <span id={valueId} className="aui-select__value">
+                    {active?.icon && <span className="flex shrink-0 items-center">{active.icon}</span>}
+                    <span className={cn("truncate", !active && "text-subtle-foreground")}>
+                        {active ? active.short ?? active.label : placeholder}
                     </span>
                 </span>
-                <ChevronDown
-                    className={cn(
-                        "h-3.5 w-3.5 shrink-0 text-subtle-foreground transition-transform",
-                        open && "rotate-180"
-                    )}
-                />
+                <svg
+                    aria-hidden="true"
+                    viewBox="0 0 16 16"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    className="aui-select__chevron"
+                >
+                    <path d="m4.5 6.5 3.5 3.5 3.5-3.5" />
+                </svg>
             </button>
-            {menu}
+            {host &&
+                createPortal(
+                    <div
+                        ref={menuRef}
+                        id={listId}
+                        role="listbox"
+                        tabIndex={-1}
+                        aria-labelledby={triggerId}
+                        aria-activedescendant={highlight >= 0 ? optionId(highlight) : undefined}
+                        onKeyDown={onMenuKey}
+                        className={cn("aui-popover aui-select__menu", menuClassName)}
+                    >
+                        <span ref={glowRef} aria-hidden="true" className="aui-select__glow" />
+                        {options.map((option, index) => {
+                            const selected = option.value === current;
+                            return (
+                                <div
+                                    key={option.value}
+                                    id={optionId(index)}
+                                    role="option"
+                                    aria-selected={selected}
+                                    aria-disabled={option.disabled || undefined}
+                                    onMouseMove={() => !option.disabled && highlight !== index && setHighlight(index)}
+                                    onClick={() => commit(index)}
+                                    className={cn("aui-select__option", size === "xs" && "aui-select__option--xs")}
+                                >
+                                    <span className="flex min-w-0 items-center gap-2">
+                                        {option.icon && (
+                                            <span className="flex shrink-0 items-center">{option.icon}</span>
+                                        )}
+                                        <span className="truncate">{option.label}</span>
+                                    </span>
+                                    {selected && (
+                                        <svg
+                                            aria-hidden="true"
+                                            viewBox="0 0 16 16"
+                                            fill="none"
+                                            stroke="currentColor"
+                                            strokeWidth="1.75"
+                                            strokeLinecap="round"
+                                            strokeLinejoin="round"
+                                            className="aui-select__check"
+                                        >
+                                            <path pathLength={1} d="m3.5 8.5 3 3 6-7" />
+                                        </svg>
+                                    )}
+                                </div>
+                            );
+                        })}
+                    </div>,
+                    host
+                )}
         </div>
     );
 }

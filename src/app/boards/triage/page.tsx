@@ -1,26 +1,27 @@
 import { IssueListView } from "@/components/issues/IssueListView";
 import type { IssueListParams } from "@/lib/issue-list-state";
-import Link from "next/link";
-import { Plus, AlertTriangle } from "lucide-react";
+import { ListFilter, Plus, AlertTriangle } from "lucide-react";
 import { PageContainer, PageHeader } from "@/components/ui/PageHeader";
+import { AreaIcon } from "@/components/projects/ProjectIcon";
 import { Card, CardBody } from "@/components/ui/Card";
+import { ButtonLink } from "@/components/ui/Button";
 
 export default async function BugTriagePage({ searchParams }: { searchParams: Promise<IssueListParams> }) {
     const params = await searchParams;
 
     return (
         <PageContainer>
-            <PageHeader
+            <PageHeader icon={<AreaIcon icon={ListFilter} />}
                 title="Triage"
                 description="Review and categorize newly reported bugs before assignment."
                 actions={
-                    <Link
+                    <ButtonLink
                         href="/issues/new"
-                        className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 h-8 text-xs font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+                        variant="primary"
                     >
-                        <Plus className="h-3.5 w-3.5" />
+                        <Plus />
                         New issue
-                    </Link>
+                    </ButtonLink>
                 }
             />
             <Card className="border-warning/30 bg-warning/8">
